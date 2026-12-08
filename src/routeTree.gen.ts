@@ -18,15 +18,19 @@ import { Route as StwOperationsXpboostsRouteImport } from './routes/stw-operatio
 import { Route as StwOperationsUrnsRouteImport } from './routes/stw-operations/urns/route'
 import { Route as StwOperationsUnlockRouteImport } from './routes/stw-operations/unlock/route'
 import { Route as StwOperationsTaxiServiceRouteImport } from './routes/stw-operations/taxi-service/route'
+import { Route as StwOperationsStwShopRouteImport } from './routes/stw-operations/stw-shop/route'
 import { Route as StwOperationsSaveQuestsRouteImport } from './routes/stw-operations/save-quests/route'
 import { Route as StwOperationsPartyRouteImport } from './routes/stw-operations/party/route'
 import { Route as StwOperationsHomebaseNameRouteImport } from './routes/stw-operations/homebase-name/route'
 import { Route as StwOperationsDailyQuestsRouteImport } from './routes/stw-operations/daily-quests/route'
+import { Route as StwOperationsCustomStatusRouteImport } from './routes/stw-operations/custom-status/route'
 import { Route as StwOperationsAutomationRouteImport } from './routes/stw-operations/automation/route'
+import { Route as StwOperationsAutoResponderRouteImport } from './routes/stw-operations/auto-responder/route'
 import { Route as StwOperationsAutoLlamasRouteImport } from './routes/stw-operations/auto-llamas/route'
 import { Route as InformationCreditsRouteImport } from './routes/information/credits/route'
 import { Route as AdvancedModeWorldInfoRouteImport } from './routes/advanced-mode/world-info/route'
 import { Route as AdvancedModeMatchmakingTrackRouteImport } from './routes/advanced-mode/matchmaking-track/route'
+import { Route as AdvancedModeAccountInspectorRouteImport } from './routes/advanced-mode/account-inspector/route'
 import { Route as AccountsRemoveRouteImport } from './routes/accounts/remove/route'
 import { Route as AccountManagementVbucksInformationRouteImport } from './routes/account-management/vbucks-information/route'
 import { Route as AccountManagementRedeemCodesRouteImport } from './routes/account-management/redeem-codes/route'
@@ -75,6 +79,11 @@ const StwOperationsTaxiServiceRouteRoute =
     getParentRoute: () => rootRoute,
   } as any)
 
+const StwOperationsStwShopRouteRoute = StwOperationsStwShopRouteImport.update({
+  path: '/stw-operations/stw-shop',
+  getParentRoute: () => rootRoute,
+} as any)
+
 const StwOperationsSaveQuestsRouteRoute =
   StwOperationsSaveQuestsRouteImport.update({
     path: '/stw-operations/save-quests',
@@ -98,9 +107,21 @@ const StwOperationsDailyQuestsRouteRoute =
     getParentRoute: () => rootRoute,
   } as any)
 
+const StwOperationsCustomStatusRouteRoute =
+  StwOperationsCustomStatusRouteImport.update({
+    path: '/stw-operations/custom-status',
+    getParentRoute: () => rootRoute,
+  } as any)
+
 const StwOperationsAutomationRouteRoute =
   StwOperationsAutomationRouteImport.update({
     path: '/stw-operations/automation',
+    getParentRoute: () => rootRoute,
+  } as any)
+
+const StwOperationsAutoResponderRouteRoute =
+  StwOperationsAutoResponderRouteImport.update({
+    path: '/stw-operations/auto-responder',
     getParentRoute: () => rootRoute,
   } as any)
 
@@ -125,6 +146,12 @@ const AdvancedModeWorldInfoRouteRoute = AdvancedModeWorldInfoRouteImport.update(
 const AdvancedModeMatchmakingTrackRouteRoute =
   AdvancedModeMatchmakingTrackRouteImport.update({
     path: '/advanced-mode/matchmaking-track',
+    getParentRoute: () => rootRoute,
+  } as any)
+
+const AdvancedModeAccountInspectorRouteRoute =
+  AdvancedModeAccountInspectorRouteImport.update({
+    path: '/advanced-mode/account-inspector',
     getParentRoute: () => rootRoute,
   } as any)
 
@@ -209,6 +236,10 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AccountsRemoveRouteImport
       parentRoute: typeof rootRoute
     }
+    '/advanced-mode/account-inspector': {
+      preLoaderRoute: typeof AdvancedModeAccountInspectorRouteImport
+      parentRoute: typeof rootRoute
+    }
     '/advanced-mode/matchmaking-track': {
       preLoaderRoute: typeof AdvancedModeMatchmakingTrackRouteImport
       parentRoute: typeof rootRoute
@@ -225,8 +256,16 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StwOperationsAutoLlamasRouteImport
       parentRoute: typeof rootRoute
     }
+    '/stw-operations/auto-responder': {
+      preLoaderRoute: typeof StwOperationsAutoResponderRouteImport
+      parentRoute: typeof rootRoute
+    }
     '/stw-operations/automation': {
       preLoaderRoute: typeof StwOperationsAutomationRouteImport
+      parentRoute: typeof rootRoute
+    }
+    '/stw-operations/custom-status': {
+      preLoaderRoute: typeof StwOperationsCustomStatusRouteImport
       parentRoute: typeof rootRoute
     }
     '/stw-operations/daily-quests': {
@@ -243,6 +282,10 @@ declare module '@tanstack/react-router' {
     }
     '/stw-operations/save-quests': {
       preLoaderRoute: typeof StwOperationsSaveQuestsRouteImport
+      parentRoute: typeof rootRoute
+    }
+    '/stw-operations/stw-shop': {
+      preLoaderRoute: typeof StwOperationsStwShopRouteImport
       parentRoute: typeof rootRoute
     }
     '/stw-operations/taxi-service': {
@@ -280,15 +323,19 @@ export const routeTree = rootRoute.addChildren([
   AccountManagementRedeemCodesRouteRoute,
   AccountManagementVbucksInformationRouteRoute,
   AccountsRemoveRouteRoute,
+  AdvancedModeAccountInspectorRouteRoute,
   AdvancedModeMatchmakingTrackRouteRoute,
   AdvancedModeWorldInfoRouteRoute,
   InformationCreditsRouteRoute,
   StwOperationsAutoLlamasRouteRoute,
+  StwOperationsAutoResponderRouteRoute,
   StwOperationsAutomationRouteRoute,
+  StwOperationsCustomStatusRouteRoute,
   StwOperationsDailyQuestsRouteRoute,
   StwOperationsHomebaseNameRouteRoute,
   StwOperationsPartyRouteRoute,
   StwOperationsSaveQuestsRouteRoute,
+  StwOperationsStwShopRouteRoute,
   StwOperationsTaxiServiceRouteRoute,
   StwOperationsUnlockRouteRoute,
   StwOperationsUrnsRouteRoute,

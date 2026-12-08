@@ -15,7 +15,10 @@
       "xp-boosts": "XP Boosts",
       "auto-pin-urns": "Auto-pin Urns",
       "auto-llamas": "Auto-llamas",
-      "unlock": "Unlock SSD Rewards"
+      "unlock": "Unlock SSD Rewards",
+      "custom-status": "Custom Status",
+      "auto-responder": "Auto Responder",
+      "stw-shop": "STW Shop"
     },
     "auto-kick-status": {
       "issue": "Issue",
@@ -35,7 +38,8 @@
     "title": "Advanced Mode",
     "options": {
       "matchmaking-track": "Matchmaking Track",
-      "world-info": "World Info"
+      "world-info": "World Info",
+      "account-inspector": "Account Inspector"
     }
   },
   "accounts": {

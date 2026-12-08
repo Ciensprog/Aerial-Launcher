@@ -14,7 +14,10 @@
       "xp-boosts": "Potenciadores",
       "auto-pin-urns": "Auto-fijar Urnas",
       "auto-llamas": "Auto-llamas",
-      "unlock": "Desbloquear Recompensas de Escudos"
+      "unlock": "Desbloquear Recompensas de Escudos",
+      "custom-status": "Estado Personalizado",
+      "auto-responder": "Auto Responder",
+      "stw-shop": "Tienda STW"
     },
     "auto-kick-status": {
       "issue": "Revisar",
@@ -34,7 +37,8 @@
     "title": "Modo Avanzado",
     "options": {
       "matchmaking-track": "Emparejamiento",
-      "world-info": "Archivos World Info"
+      "world-info": "Archivos World Info",
+      "account-inspector": "Inspector de Cuentas"
     }
   },
   "accounts": {

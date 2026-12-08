@@ -97,3 +97,29 @@ export function extractCommanderLevel(value?: MCPQueryProfileChanges) {
 
   return result
 }
+
+/**
+ * Commander progress used by Auto-Kick: the game updates it when a mission
+ * ends (win or loss). Past level 310 `level` stays put but `xp` and
+ * `rewards_claimed_post_max_level`/`xp_overflow` keep moving, so all of them are combined.
+ */
+export function extractCommanderProgress(value?: MCPQueryProfileChanges | null) {
+  const attributes = value?.profile?.stats?.attributes
+
+  const level = Number(attributes?.level ?? 0)
+  const xp = Number(attributes?.xp ?? 0)
+  const xpOverflow = Number(attributes?.xp_overflow ?? 0)
+  const postMaxLevel = Number(attributes?.rewards_claimed_post_max_level ?? 0)
+
+  return {
+    level,
+    xp,
+    xpOverflow,
+    postMaxLevel,
+    // Verified in game: `xp` moves when a mission ends; at level 310 `xp`
+    // stops and `xp_overflow` moves instead. `level` is included because
+    // `xp` resets on level up.
+    signature: `${level}:${xp}:${xpOverflow}`,
+    available: attributes !== undefined && attributes !== null,
+  }
+}

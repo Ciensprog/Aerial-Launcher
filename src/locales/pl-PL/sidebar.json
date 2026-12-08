@@ -14,7 +14,10 @@
       "xp-boosts": "Wzmocnienia PD",
       "auto-pin-urns": "Aut-przypinanie Urn",
       "auto-llamas": "Auto-llamy",
-      "unlock": "Odblokuj nagrody Burzowej Tarczy"
+      "unlock": "Odblokuj nagrody Burzowej Tarczy",
+      "custom-status": "Własny Status",
+      "auto-responder": "Autoodpowiedź",
+      "stw-shop": "Sklep STW"
     },
     "auto-kick-status": {
       "issue": "Problem",
@@ -34,7 +37,8 @@
     "title": "Tryb zaawansowany",
     "options": {
       "matchmaking-track": "Ścieżka matchmakingowa",
-      "world-info": "Informacje o świecie"
+      "world-info": "Informacje o świecie",
+      "account-inspector": "Inspektor Kont"
     }
   },
   "accounts": {

@@ -79,6 +79,9 @@ export function IndexComponent() {
 const MainContent = memo(() => {
   const { t } = useTranslation(['alerts'])
 
+  const wideMissionsGridClass =
+    '[&_.missions-grid]:lg:grid-cols-2 [&_.missions-grid]:min-[1440px]:grid-cols-3 [&_.missions-grid]:gap-x-4 [&_.missions-grid]:gap-y-1 [&_.missions-grid]:items-start'
+
   return (
     <>
       <CommunityInfo />
@@ -95,8 +98,8 @@ const MainContent = memo(() => {
 
       <Tabs
         className={cn(
-          'mb-5 mt-4 max-w-lg mx-auto',
-          '[&_.tab-content]:mt-6'
+          'mb-5 mt-4 max-w-[1680px] mx-auto px-4 md:px-6 w-full',
+          '[&_.tab-content]:mt-6',
         )}
         defaultValue={defaultTab}
       >
@@ -108,13 +111,13 @@ const MainContent = memo(() => {
           <HomeAlerts />
         </TabsContent>
         <TabsContent
-          className="tab-content"
+          className={cn('tab-content', wideMissionsGridClass)}
           value={IndexTabs.AlertsOverview}
         >
           <AlertsOverview />
         </TabsContent>
         <TabsContent
-          className="tab-content"
+          className={cn('tab-content', wideMissionsGridClass)}
           value={IndexTabs.AlertsDone}
         >
           <AlertsDone />

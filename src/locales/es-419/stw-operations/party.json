@@ -4,26 +4,25 @@
       "submit-button": "Expulsar A Todos"
     },
     "notifications": {
-      "success": "Expulsado {{total}} usuario/s",
+      "success": "Se expulsó a {{total}} usuario/s",
       "nothing": "Nadie fue expulsado"
-    }
+    },
+    "title": "Expulsar a todos",
+    "description": "El líder expulsa a todo el grupo de la misión y después sale él mismo, usando la cuenta Helper (si hay una configurada)."
   },
   "leave": {
     "form": {
       "submit-button": "Dejar Grupo"
-    }
-  },
-  "claim": {
-    "title": "Reclamar recompensas al dejar el grupo",
-    "form": {
-      "submit-button": "Reclamar Recompensas"
     },
+    "title": "Dejar grupo",
+    "description": "Solo abandona el grupo. Si la cuenta está en una misión, se queda dentro de ella.",
     "notifications": {
-      "success": "Recompensas reclamadas"
+      "success": "{{total}} cuenta/s dejaron el grupo",
+      "nothing": "Ninguna cuenta dejó el grupo"
     }
   },
   "friends": {
-    "note": "Si el jugador invitado no es tu amigo, Aerial automáticamente le enviará una petición de amistad.",
+    "note": "Si el jugador invitado no es tu amigo, el launcher le enviará automáticamente una solicitud de amistad.",
     "form": {
       "select": {
         "placeholder": "Seleccionar amigos",
@@ -55,10 +54,23 @@
         "sent_one": "{{count}} petición de amistad enviada",
         "sent_other": "{{count}} peticiones de amistad enviadas"
       }
-    }
+    },
+    "title": "Invitaciones"
   },
   "note": {
     "title": "Nota:",
     "description": "Si encuentras algún error o problema con estas funciones, puedes reportarlo en el servidor de Discord. O puedes considerar contribuir si quieres."
+  },
+  "leave-mission": {
+    "description": "Saca a la cuenta de la misión y la regresa sola al menú principal usando la cuenta Helper. Funciona en solitario o dentro de un grupo, sin afectar a los demás miembros.",
+    "no-helper": "Configura una cuenta Helper en Auto-Kick para usar esta opción.",
+    "form": {
+      "submit-button": "Abandonar Misión"
+    },
+    "title": "Abandonar misión",
+    "notifications": {
+      "success": "{{total}} cuenta/s abandonaron la misión",
+      "nothing": "Ninguna cuenta abandonó la misión"
+    }
   }
 }

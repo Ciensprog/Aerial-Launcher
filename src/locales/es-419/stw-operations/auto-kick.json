@@ -1,7 +1,7 @@
 {
-  "note": "Nota: si estás apilando las recompensas de cofres es posible que esta funcionalidad no funcione correctamente.",
-  "description1": "Auto-kick estará a la espera de eventos en las cuentas seleccionadas and ejecutará el proceso de expulsión cuando detecte que la partida ha finalizado.",
-  "description2": "También, recuerda que la expulsión es inteligente. No hay necesidad de habilitar dos auto-kick en tus cuentas si están en el mismo grupo, ambas cuentas serán expulsadas (y reclamarán la recompensa si tenías activado el auto-claim) dependiendo del caso.",
+  "note": "Nota: Auto-Kick se activa cuando cambia la experiencia de comandante de la cuenta, lo que ocurre en cuanto termina una misión (ganada o perdida). Para salir de una misión en solitario, o siendo líder del grupo, se necesita una cuenta Helper.",
+  "description1": "Auto-Kick vigila las cuentas seleccionadas y, cuando termina una misión, expulsa al grupo y regresa tus cuentas al menú principal. Reclamar recompensas es independiente: se hace en cada cuenta que tenga activado Reclamar.",
+  "description2": "La expulsión es inteligente: si varias de tus cuentas están en la misma misión, solo una de ellas hace el proceso. Si el líder del grupo es una de tus cuentas, expulsa a todos (incluidos otros jugadores) y después sale usando el Helper. Si el líder es otra persona, cada una de tus cuentas con Expulsar activado sale por su cuenta usando el Helper.",
   "statuses": {
     "listening": "Escuchando",
     "credential-error": "Error de Credencial",
@@ -9,7 +9,7 @@
   },
   "actions": {
     "restart-all": "Reiniciar Todo",
-    "remove-all": "Remover Todo"
+    "remove-all": "Quitar Todo"
   },
   "options": {
     "kick": "Expulsar",

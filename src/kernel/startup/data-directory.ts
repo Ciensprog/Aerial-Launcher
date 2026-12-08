@@ -1,7 +1,7 @@
 import type { AccountList } from '../../types/accounts'
 import type { AutoLlamasRecord } from '../../types/auto-llamas'
 import type { AutomationAccountFileDataList } from '../../types/automation'
-import type { FriendRecord } from '../../types/friends'
+import type { FriendRecord, InviteTagsRecord } from '../../types/friends'
 import type { GroupRecord } from '../../types/groups'
 import type {
   AppLanguageSettings,
@@ -23,7 +23,10 @@ import { accountListSchema } from '../../lib/validations/schemas/accounts'
 import { autoLlamasDataRecordSchema } from '../../lib/validations/schemas/auto-llamas'
 import { autoPinUrnsDataSchema } from '../../lib/validations/schemas/auto-pin-urns-data'
 import { automationFileSchema } from '../../lib/validations/schemas/automation'
-import { friendsSchema } from '../../lib/validations/schemas/friends'
+import {
+  friendsSchema,
+  inviteTagsSchema,
+} from '../../lib/validations/schemas/friends'
 import { groupsSchema } from '../../lib/validations/schemas/groups'
 import { matchmakingsSchema } from '../../lib/validations/schemas/matchmaking'
 import {
@@ -77,6 +80,7 @@ export class DataDirectory {
     autoDailyQuests: true,
     claimingRewards: `${defaultClaimingRewardsDelay}`,
     customProcess: 'FortniteClient-Win64-Shipping.exe',
+    helperAccountId: '',
     missionInterval: `${defaultMissionInterval}`,
     path: 'C:\\Program Files\\Epic Games\\Fortnite\\FortniteGame\\Binaries\\Win64',
     epicGamesDir: 'C:\\Program Files\\Epic Games',
@@ -115,6 +119,12 @@ export class DataDirectory {
     'friends.json',
   )
   private static friendsDefaultData: FriendRecord = {}
+  
+  static inviteTagsFilePath = path.join(
+    DataDirectory.dataDirectoryPath,
+    'invite-tags.json',
+  )
+  private static inviteTagsDefaultData: InviteTagsRecord = {}
 
   static matchmakingFilePath = path.join(
     DataDirectory.dataDirectoryPath,
@@ -197,6 +207,7 @@ export class DataDirectory {
     await DataDirectory.getOrCreateTagsJsonFile()
     await DataDirectory.getOrCreateGroupsJsonFile()
     await DataDirectory.getOrCreateFriendsJsonFile()
+	await DataDirectory.getOrCreateInviteTagsJsonFile()
     await DataDirectory.getOrCreateMatchmakingJsonFile()
     await DataDirectory.getOrCreateAutomationJsonFile()
     await DataDirectory.getOrCreateTaxiServiceJsonFile()
@@ -389,6 +400,30 @@ export class DataDirectory {
     }
 
     return { friends: DataDirectory.friendsDefaultData }
+  }
+  
+  /**
+   * Get data from invite-tags.json
+   */
+  static async getInviteTagsFile(): Promise<{
+    inviteTags: InviteTagsRecord
+  }> {
+    const result = await DataDirectory.getOrCreateInviteTagsJsonFile()
+
+    try {
+      const list = inviteTagsSchema.safeParse(JSON.parse(result))
+      const inviteTags = list.success
+        ? list.data
+        : DataDirectory.inviteTagsDefaultData
+
+      return { inviteTags }
+
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    } catch (error) {
+      //
+    }
+
+    return { inviteTags: DataDirectory.inviteTagsDefaultData }
   }
 
   /**
@@ -585,6 +620,16 @@ export class DataDirectory {
   static async updateFriendsFile(data: FriendRecord) {
     await DataDirectory.updateJsonFile(DataDirectory.friendsFilePath, data)
   }
+  
+  /**
+   * Update invite-tags.json
+   */
+  static async updateInviteTagsFile(data: InviteTagsRecord) {
+    await DataDirectory.updateJsonFile(
+      DataDirectory.inviteTagsFilePath,
+      data,
+    )
+  }
 
   /**
    * Update matchmaking.json
@@ -773,6 +818,23 @@ export class DataDirectory {
 
     return await DataDirectory.getOrCreateJsonFile(
       DataDirectory.friendsFilePath,
+      {
+        defaults: {
+          rawString: JSON.stringify(initialData),
+          value: initialData,
+        },
+      },
+    )
+  }
+  
+  /**
+   * Creating invite-tags.json
+   */
+  private static async getOrCreateInviteTagsJsonFile() {
+    const initialData = DataDirectory.inviteTagsDefaultData
+
+    return await DataDirectory.getOrCreateJsonFile(
+      DataDirectory.inviteTagsFilePath,
       {
         defaults: {
           rawString: JSON.stringify(initialData),

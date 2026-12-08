@@ -16,11 +16,19 @@ import type { GroupRecord } from '../types/groups'
 import type { CustomizableMenuSettings, Settings } from '../types/settings'
 import type { TagRecord } from '../types/tags'
 import type { TaxiServiceServiceActionConfig } from '../types/taxi-service'
+import type { InviteTagsRecord } from '../types/friends'
 import type {
   XPBoostsConsumePersonalData,
   XPBoostsConsumeTeammateData,
   XPBoostsSearchUserConfig,
 } from '../types/xpboosts'
+
+import type {
+  CustomStatusBackend,
+  CustomStatusOnlineType,
+  CustomStatusPlatform,
+  CustomStatusUpdatePatch,
+} from '../types/custom-status'
 
 import path from 'node:path'
 import localizedFormat from 'dayjs/plugin/localizedFormat'
@@ -41,6 +49,8 @@ import { DevicesAuthManager } from './core/devices-auth'
 import { EULATracking } from './core/eula-tracking'
 import { FortniteLauncher } from './core/launcher'
 import { GamesLauncher } from './core/games-launcher'
+import { AutoResponder } from './core/auto-responder'
+import { installEpicBypassGlobally } from '../services/config/epic-bypass-agent'
 import {
   MCPClientQuestLogin,
   MCPDailyQuests,
@@ -56,7 +66,10 @@ import { WorldInfoManager } from './core/world-info'
 import { XPBoostsManager } from './core/xpboosts'
 import { MainWindow } from './startup/windows/main'
 import { AccountsManager } from './startup/accounts'
+import { HelperManager } from './startup/helper'
+import { AccountInspector } from './core/account-inspector'
 import { Application } from './startup/application'
+import { CustomStatus } from './startup/custom-status'
 import {
   AutoLlamas,
   ProcessAutoLlamas,
@@ -72,9 +85,69 @@ import {
   DevSettingsManager,
   SettingsManager,
 } from './startup/settings'
+
 import { SystemTray } from './startup/system-tray'
 import { TagsManager } from './startup/tags'
 import { TaxiService } from './startup/taxi-service'
+import {
+  StwShop,
+  type BuyOfferPayload,
+  type LlamaOpenSettings,
+} from './core/stw-shop'
+
+ipcMain.handle('stw-shop:get-data', async (_event, accountId?: string) => {
+  return StwShop.getData(accountId)
+})
+
+ipcMain.handle(
+  'stw-shop:get-bulk-balances',
+  async (
+    _event,
+    accountIds: string[],
+    activeEventTicketId?: string | null,
+  ) => {
+    return StwShop.getBulkBalances(accountIds, activeEventTicketId)
+  },
+)
+
+ipcMain.handle(
+  'stw-shop:buy-offers',
+  async (_event, accountId: string, offers: BuyOfferPayload[]) => {
+    return StwShop.buyOffers(accountId, offers)
+  },
+)
+
+ipcMain.handle(
+  'stw-shop:buy-offers-bulk',
+  async (_event, accountIds: string[], offers: BuyOfferPayload[]) => {
+    return StwShop.buyOffersBulk(accountIds, offers)
+  },
+)
+
+ipcMain.handle(
+  'stw-shop:open-llamas',
+  async (
+    _event,
+    accountId: string,
+    itemIds: string[] | null,
+    count: number | null,
+    settings?: LlamaOpenSettings,
+  ) => {
+    return StwShop.openLlamas(accountId, itemIds, count, settings)
+  },
+)
+
+ipcMain.handle(
+  'stw-shop:open-llamas-bulk',
+  async (
+    _event,
+    accountIds: string[],
+    settings?: LlamaOpenSettings,
+    allowedGroupKeys?: string[] | null,
+  ) => {
+    return StwShop.openLlamasBulk(accountIds, settings, allowedGroupKeys)
+  },
+)
 
 import {
   AutoLlamasAccountAddParams,
@@ -83,6 +156,10 @@ import {
 
 import { Language } from '../locales/resources'
 import { CustomProcess } from './core/custom-process'
+
+// The launcher's own requests must reach the real Epic servers even while
+// the Auto Responder redirects some hosts to the local proxy
+installEpicBypassGlobally()
 
 dayjs.extend(localizedFormat)
 dayjs.extend(relativeTime)
@@ -180,6 +257,88 @@ const gotTheLock = app.requestSingleInstanceLock()
         DataDirectory.matchmakingFilePath,
       )
     })
+	
+    /**
+     * Account Inspector / Helper
+     */
+
+    ipcMain.handle(
+      ElectronAPIEventKeys.AccountInspectorInspect,
+      (_, accountId: string) => AccountInspector.inspect(accountId),
+    )
+    ipcMain.handle(ElectronAPIEventKeys.HelperGetStatus, () =>
+      HelperManager.getStatus(),
+    )
+    ipcMain.handle(
+      ElectronAPIEventKeys.HelperTestSoloExit,
+      (_, accountId: string) => HelperManager.testSoloExit(accountId),
+    )
+    ipcMain.handle(ElectronAPIEventKeys.HelperRestart, async () => {
+      await HelperManager.restart()
+
+      return HelperManager.getStatus()
+    })
+
+	/**
+	* Auto Responder
+	*/
+	ipcMain.handle('auto-responder:status', () => AutoResponder.getStatus())
+	ipcMain.handle('auto-responder:start', () => AutoResponder.start())
+	ipcMain.handle('auto-responder:stop', () => AutoResponder.stop())
+	ipcMain.handle('auto-responder:update-config', (_, config) =>
+      AutoResponder.updateConfig(config),
+	)
+	ipcMain.handle('auto-responder:isolate', (_, guid: string) =>
+      AutoResponder.isolateMission(guid),
+	)
+	ipcMain.handle('auto-responder:refresh', () =>
+  AutoResponder.refreshWorldInfo(),
+	)
+	
+	/**
+     * Custom Status
+     */
+    ipcMain.handle('custom-status:get-state', () =>
+      CustomStatus.ensureLoaded(),
+    )
+    ipcMain.handle(
+      'custom-status:add',
+      (
+        _,
+        accountId: string,
+        statusText?: string,
+        onlineType?: CustomStatusOnlineType,
+        platform?: CustomStatusPlatform,
+        autoOverwrite?: boolean,
+        backend?: CustomStatusBackend,
+      ) =>
+        CustomStatus.addAccount(
+          accountId,
+          statusText,
+          onlineType,
+          platform,
+          autoOverwrite,
+          backend,
+        ),
+    )
+    ipcMain.handle('custom-status:remove', (_, accountId: string) =>
+      CustomStatus.removeAccount(accountId),
+    )
+    ipcMain.handle('custom-status:remove-all', () =>
+      CustomStatus.removeAll(),
+    )
+    ipcMain.handle('custom-status:reload', (_, accountIds: Array<string>) =>
+      CustomStatus.reloadAccounts(accountIds),
+    )
+    ipcMain.handle(
+      'custom-status:update-config',
+      (_, accountId: string, patch: CustomStatusUpdatePatch) =>
+        CustomStatus.updateConfig(accountId, patch),
+    )
+	ipcMain.handle(
+      'custom-status:kill-other-sessions',
+      (_, accountId: string) => CustomStatus.killOtherSessions(accountId),
+    )
 
     /**
      * Settings
@@ -198,6 +357,13 @@ const gotTheLock = app.requestSingleInstanceLock()
 
     ipcMain.on(ElectronAPIEventKeys.RequestAccounts, async () => {
       await AccountsManager.load()
+
+      // Persistent solo-kick helper: ready as soon as accounts are known
+      HelperManager.start().catch(() => {})
+
+      // Hosts entries left by a session that ended abruptly (e.g. Windows
+      // shut down with the Auto Responder on) break the game; clean them
+      AutoResponder.cleanupLeftovers().catch(() => {})
     })
 
     ipcMain.on(ElectronAPIEventKeys.RequestSettings, async () => {
@@ -225,8 +391,12 @@ const gotTheLock = app.requestSingleInstanceLock()
 
     ipcMain.on(
       ElectronAPIEventKeys.UpdateSettings,
-      async (_, settings: Settings) => {
+      async (_, settings: Partial<Settings>) => {
         await SettingsManager.update(settings)
+
+        if (settings.helperAccountId !== undefined) {
+          HelperManager.start().catch(() => {})
+        }
       },
     )
 
@@ -235,7 +405,7 @@ const gotTheLock = app.requestSingleInstanceLock()
         namespaceId: 'fn',
       })
     })
-
+	
     ipcMain.on(
       ElectronAPIEventKeys.AccountsOrderingSync,
       async (_, accounts: AccountDataRecord) => {
@@ -506,8 +676,14 @@ const gotTheLock = app.requestSingleInstanceLock()
         selectedAccounts: AccountList,
         accounts: AccountDataList,
         claimState: boolean,
+        requestInvite?: boolean,
       ) => {
-        await Party.leaveParty(selectedAccounts, accounts, claimState)
+        await Party.leaveParty(
+          selectedAccounts,
+          accounts,
+          claimState,
+          Boolean(requestInvite),
+        )
       },
     )
 
@@ -541,6 +717,35 @@ const gotTheLock = app.requestSingleInstanceLock()
         await Party.removeFriend(data)
       },
     )
+	
+	ipcMain.on(
+      ElectronAPIEventKeys.PartyUpdateFriendAction,
+      async (
+        _,
+        data: {
+          accountId: string
+          nickname: string
+          tags: Array<string>
+        },
+      ) => {
+        await Party.updateFriend(data)
+      },
+    )
+	
+	ipcMain.on(ElectronAPIEventKeys.PartyLoadInviteTags, async () => {
+      await Party.loadInviteTags()
+    })
+
+    ipcMain.on(
+      ElectronAPIEventKeys.PartyUpdateInviteTags,
+      async (_, tags: InviteTagsRecord) => {
+        await Party.updateInviteTags(tags)
+      },
+    )
+
+    ipcMain.on(ElectronAPIEventKeys.PartyOpenInviteTagsFile, async () => {
+      await Party.openInviteTagsFile()
+    })
 
     /**
      * Advanced Mode
@@ -958,6 +1163,19 @@ const gotTheLock = app.requestSingleInstanceLock()
       MainWindow.closeApp()
     }
   })
+  
+  app.on('before-quit', () => {
+    AutoResponder.stopSync()
+    void CustomStatus.stopAll()
+  })
+	process.on('SIGINT', () => {
+  AutoResponder.stopSync()
+  process.exit(0)
+  })
+	process.on('SIGTERM', () => {
+  AutoResponder.stopSync()
+  process.exit(0)
+  })
 
   app.on('activate', async () => {
     // On OS X it's common to re-create a window in the app when the
@@ -970,3 +1188,4 @@ const gotTheLock = app.requestSingleInstanceLock()
   // In this file you can include the rest of your app's specific main process
   // code. You can also put them in separate files and import them here.
 })()
+

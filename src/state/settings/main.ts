@@ -21,6 +21,7 @@ export const useSettingsStore = create<SettingsState>()(
     autoDailyQuests: true,
     claimingRewards: '',
     customProcess: '',
+    helperAccountId: '',
     missionInterval: '',
     path: '',
     epicGamesDir: 'C:\\Program Files\\Epic Games',
@@ -41,6 +42,10 @@ export const useSettingsStore = create<SettingsState>()(
 
       if (settings.claimingRewards !== undefined) {
         newData.claimingRewards = settings.claimingRewards
+      }
+
+      if (settings.helperAccountId !== undefined) {
+        newData.helperAccountId = settings.helperAccountId
       }
 
       if (settings.missionInterval !== undefined) {
@@ -81,7 +86,7 @@ export const useSettingsStore = create<SettingsState>()(
         state.customProcessIsRunning = isRunning
       })
     },
-  }))
+  })),
 )
 
 export const useDevSettingsStore = create<DevSettingsState>()((set) => ({

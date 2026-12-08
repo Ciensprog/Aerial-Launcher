@@ -33,6 +33,7 @@ export const settingsSchema = z.object({
     range: claimingRewardsDelayRange,
   }),
   customProcess: z.string().trim().min(1),
+  helperAccountId: z.string().trim().optional(),
   missionInterval: createRangeValidation({
     decimals: 0,
     defaultValue: defaultMissionInterval,
@@ -71,6 +72,9 @@ export const customizableMenuSettingsSchema = z
     autoPinUrns: z.boolean().default(true),
     autoLlamas: z.boolean().default(true),
     unlock: z.boolean().default(false),
+    customStatus: z.boolean().default(true),
+    autoResponder: z.boolean().default(true),
+    stwShop: z.boolean().default(true),
 
     accountManagement: z.boolean().default(true),
     vbucksInformation: z.boolean().default(true),
@@ -82,6 +86,7 @@ export const customizableMenuSettingsSchema = z
     advancedMode: z.boolean().default(true),
     matchmakingTrack: z.boolean().default(true),
     worldInfo: z.boolean().default(true),
+    accountInspector: z.boolean().default(true),
 
     myAccounts: z.boolean().default(true),
     showTotalAccounts: z.boolean().default(true),

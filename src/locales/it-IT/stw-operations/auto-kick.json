@@ -1,7 +1,7 @@
 {
-  "note": "Nota: se stai accumulando ricompense dei forzieri, probabilmente questa funzione non funzionerà correttamente.",
-  "description1": "Auto-caccia ascolterà gli eventi sugli account selezionati e avvierà il processo di caccia quando riconosce la fine della missione.",
-  "description2": "Inoltre, ricorda che cacciare è intelligente. Non c'è bisogno di attivare due auto-caccia sui tuoi account se sono nello stesso party, entrambi verranno cacciati/usciranno (e reclameranno le ricompense se l'auto-claim è attivo), a dipendere dal caso.",
+  "note": "Nota: Auto-Kick si attiva quando cambia l'esperienza da comandante dell'account, cosa che avviene appena una missione finisce (vinta o persa). Per uscire da una missione da solo, o come leader del party, serve un account Helper.",
+  "description1": "Auto-Kick controlla gli account selezionati e, quando una missione finisce, caccia il party e riporta i tuoi account alla lobby. Reclamare le ricompense è indipendente: avviene per ogni account che ha Reclama attivo.",
+  "description2": "Il kick è intelligente: se più tuoi account sono nella stessa missione, solo uno di loro esegue il processo. Se il leader del party è uno dei tuoi account, caccia tutti (altri giocatori inclusi) e poi esce tramite l'Helper. Se il leader è qualcun altro, ogni tuo account con Kick attivo esce da solo tramite l'Helper.",
   "statuses": {
     "listening": "In Ascolto",
     "credential-error": "Errore Credenziali",

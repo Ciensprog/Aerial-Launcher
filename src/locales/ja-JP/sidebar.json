@@ -12,7 +12,10 @@
       "xp-boosts": "XPブースト",
       "auto-pin-urns": "壺の自動ピン留め",
       "auto-llamas": "オートラマ",
-      "unlock": "SSD報酬をアンロック"
+      "unlock": "SSD報酬をアンロック",
+      "custom-status": "カスタムステータス",
+      "auto-responder": "自動応答",
+      "stw-shop": "STWショップ"
     },
     "auto-kick-status": {
       "issue": "問題あり",
@@ -32,7 +35,8 @@
     "title": "詳細モード",
     "options": {
       "matchmaking-track": "マッチメイキング追跡",
-      "world-info": "ワールド情報"
+      "world-info": "ワールド情報",
+      "account-inspector": "アカウントインスペクター"
     }
   },
   "accounts": {

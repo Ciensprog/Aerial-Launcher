@@ -11,6 +11,9 @@ const config: ForgeConfig = {
   packagerConfig: {
     asar: true,
     icon: 'icon-transparent.ico',
+    // STW Shop reads assets/data/stw-items.json and indexes assets/images
+    // at runtime (see kernel/core/shop-assets.ts)
+    extraResource: ['assets'],
   },
   rebuildConfig: {},
   makers: [

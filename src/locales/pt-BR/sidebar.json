@@ -14,7 +14,10 @@
       "xp-boosts": "Impulsos de XP",
       "auto-pin-urns": "Fixar Urnas Automaticamente",
       "auto-llamas": "Lhamas Automáticas",
-      "unlock": "Desbloquear Recompensas dos Escudos"
+      "unlock": "Desbloquear Recompensas dos Escudos",
+      "custom-status": "Status Personalizado",
+      "auto-responder": "Resposta Automática",
+      "stw-shop": "Loja STW"
     },
     "auto-kick-status": {
       "issue": "Problema",
@@ -34,7 +37,8 @@
     "title": "Modo Avançado",
     "options": {
       "matchmaking-track": "Rastreamento de Partidas",
-      "world-info": "Informações do Mundo"
+      "world-info": "Informações do Mundo",
+      "account-inspector": "Inspetor de Contas"
     }
   },
   "accounts": {

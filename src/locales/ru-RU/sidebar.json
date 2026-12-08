@@ -14,7 +14,10 @@
       "xp-boosts": "Усилители Опыта",
       "auto-pin-urns": "Авто Закреп Урн",
       "auto-llamas": "Автолама",
-      "unlock": "Скип щитов"
+      "unlock": "Скип щитов",
+      "custom-status": "Свой статус",
+      "auto-responder": "Автоответчик",
+      "stw-shop": "Магазин STW"
     },
     "auto-kick-status": {
       "issue": "Ошибка",
@@ -34,7 +37,8 @@
     "title": "Продвинутый Режим",
     "options": {
       "matchmaking-track": "Слежение Матчмейкинга",
-      "world-info": "World Info"
+      "world-info": "World Info",
+      "account-inspector": "Инспектор аккаунтов"
     }
   },
   "accounts": {

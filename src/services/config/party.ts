@@ -20,3 +20,21 @@ partyService.interceptors.request.use(async (config) => {
 
   return config
 })
+
+partyService.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const method = error?.config?.method?.toUpperCase() ?? '?'
+    const url = error?.config?.url ?? '?'
+    const ua = error?.config?.headers?.['User-Agent'] ?? '(empty)'
+    const status = error?.response?.status ?? 'NO_RESPONSE'
+    const data = error?.response?.data ?? error?.message
+
+    console.error(
+      `[PartyService] ${method} ${url} -> ${status} | UA=${ua} |`,
+      typeof data === 'object' ? JSON.stringify(data) : data,
+    )
+
+    return Promise.reject(error)
+  },
+)
