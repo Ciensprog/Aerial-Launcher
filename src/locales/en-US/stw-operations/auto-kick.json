@@ -1,5 +1,5 @@
 {
-  "note": "Note: Auto-Kick triggers when the account's commander XP changes, which happens as soon as a mission ends (win or loss). Leaving a mission solo, or as the party leader, requires a Helper account.",
+  "note": "Note: Auto-Kick triggers when the account's matches played counter goes up, which happens as soon as a mission ends (win or loss). If you abandon a mission from the game menu, or leave Hestia, nobody is kicked. Leaving a mission solo, or as the party leader, requires a Helper account.",
   "description1": "Auto-Kick watches your selected accounts and, when a mission ends, kicks the party and brings your accounts back to the lobby. Claiming rewards is independent: it runs for each account that has Claim enabled.",
   "description2": "Kicking is smart: if several of your accounts are in the same mission, only one of them runs the process. If the party leader is one of your accounts, it kicks everyone (other players included) and then leaves through the Helper. If the leader is someone else, each of your accounts with Kick enabled leaves on its own through the Helper.",
   "statuses": {

@@ -38,6 +38,44 @@ import { extractCommanderProgress } from '../../lib/parsers/query-profile'
 
 const maxRetries = 3
 const POST_MATCH_GRACE_MS = 30_000
+
+/**
+ * Party states that mean "inside a match". The party used to stay in
+ * PostMatchmaking for the whole mission; current builds switch to
+ * WorldView a few seconds after loading in, so both count.
+ */
+const IN_MATCH_PARTY_STATES = new Set(['PostMatchmaking', 'WorldView'])
+
+/**
+ * Hestia (the STW hub) also reports `WorldView`, and leaving it to the
+ * Fortnite lobby bumps `matches_played`. Tell it apart with the island the
+ * member is in: Hestia is `STW:Type` StormShield with no `STW:Mission`,
+ * while every map mission carries its `STW:Mission` GUID.
+ */
+function isInHestia(memberMeta?: Record<string, unknown>) {
+  try {
+    const raw = memberMeta?.['Default:MatchmakingInfo_j']
+
+    if (typeof raw !== 'string') {
+      return false
+    }
+
+    const island = JSON.parse(raw)?.MatchmakingInfo?.currentIsland?.island
+
+    if (typeof island !== 'string' || !island) {
+      return false
+    }
+
+    const settings = JSON.parse(island)?.MatchmakingSettingsV2 ?? {}
+
+    return (
+      settings['STW:Type'] === 'StormShield' && !settings['STW:Mission']
+    )
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  } catch (error) {
+    return false
+  }
+}
 const POST_TRIGGER_COOLDOWN_MS = 20_000
 
 export class Automation {
@@ -407,7 +445,7 @@ export class Automation {
         return
       }
 
-      if (partyState === 'PostMatchmaking') {
+      if (IN_MATCH_PARTY_STATES.has(partyState)) {
         if (Automation._graceTimeouts[accountId]) {
           clearTimeout(Automation._graceTimeouts[accountId]!)
           Automation._graceTimeouts[accountId] = null
@@ -441,14 +479,15 @@ export class Automation {
         /**
          * One profile poll per tick, two independent detectors:
          *
-         * - Kick: fires when the commander progress (level / xp /
-         *   xp_overflow / rewards_claimed_post_max_level) changes. The game
-         *   updates it when the mission ends, win or loss.
+         * - Kick: fires when `matches_played` changes (only moves when a
+         *   match ends, win or loss). `xp` is not used when that field
+         *   exists, because every in-game day also grants XP mid-mission.
+         *   Falls back to level / xp / xp_overflow otherwise.
          * - Claim: fires when rewards show up (card packs, completed quests,
          *   pending mission alert / difficulty rewards). Unchanged logic.
          *
          * Each one fires once and disarms itself; the loop stops when both
-         * are disarmed (or when the party leaves PostMatchmaking).
+         * are disarmed (or when the party leaves the match states).
          */
         let kickArmed = kickWanted
         let claimArmed = claimWanted
@@ -513,33 +552,82 @@ export class Automation {
 
               if (progress.available) {
                 if (commanderBaseline === null) {
-                  commanderBaseline = progress.signature
-                } else if (progress.signature !== commanderBaseline) {
+                  commanderBaseline = progress.kickSignal
+                } else if (progress.kickSignal !== commanderBaseline) {
+                  // Fires once per mission either way
                   kickArmed = false
-                  Automation._kickCooldownUntil[accountId] =
-                    Date.now() + POST_TRIGGER_COOLDOWN_MS
 
-                  console.log(
-                    `[Automation] Commander progress changed for ${account.displayName} (${commanderBaseline} -> ${progress.signature}); kicking.`,
-                  )
+                  /**
+                   * `matches_played` goes up whenever a match is left:
+                   * - Win -> PostMatchmaking, fail -> WorldView: kick.
+                   * - "Return to Homebase" -> Matchmaking, "Return to
+                   *   Fortnite Lobby" -> TheaterView: the player abandoned,
+                   *   kicking would pull everyone else out of a mission
+                   *   still in progress. No kick.
+                   * - Leaving Hestia -> still WorldView, but the member's
+                   *   island is Hestia. No kick.
+                   */
+                  let freshState: string | null = null
+                  let inHestia = false
 
-                  const accounts = AccountsManager.getAccounts()
+                  try {
+                    const partyResponse = await fetchParty({
+                      accessToken,
+                      accountId,
+                    })
+                    const freshParty = partyResponse.data.current?.[0]
 
-                  Party.kickPartyMembers(
-                    account,
-                    [...accounts.values()],
-                    false,
-                    {
-                      force: true,
-                      useGlobalNotification: true,
-                      dedupe: true,
-                    },
-                  ).catch((error) => {
+                    freshState =
+                      freshParty?.meta?.['Default:PartyState_s'] ?? ''
+                    inHestia = isInHestia(
+                      freshParty?.members.find(
+                        (member) => member.account_id === accountId,
+                      )?.meta,
+                    )
+                  } catch (error) {
                     console.error(
-                      `[Automation] Kick failed for ${accountId}:`,
+                      `[Automation] Could not read party state for ${accountId}; not kicking:`,
                       error,
                     )
-                  })
+                  }
+
+                  if (freshState !== null && inHestia) {
+                    console.log(
+                      `[Automation] ${account.displayName} left Hestia (${commanderBaseline} -> ${progress.kickSignal}); not kicking.`,
+                    )
+                  } else if (
+                    freshState !== null &&
+                    !IN_MATCH_PARTY_STATES.has(freshState)
+                  ) {
+                    console.log(
+                      `[Automation] ${account.displayName} left the match on their own (party state "${freshState}", ${commanderBaseline} -> ${progress.kickSignal}); not kicking.`,
+                    )
+                  } else if (freshState !== null) {
+                    Automation._kickCooldownUntil[accountId] =
+                      Date.now() + POST_TRIGGER_COOLDOWN_MS
+
+                    console.log(
+                      `[Automation] Match end detected for ${account.displayName} via ${progress.kickSource} (${commanderBaseline} -> ${progress.kickSignal}); kicking.`,
+                    )
+
+                    const accounts = AccountsManager.getAccounts()
+
+                    Party.kickPartyMembers(
+                      account,
+                      [...accounts.values()],
+                      false,
+                      {
+                        force: true,
+                        useGlobalNotification: true,
+                        dedupe: true,
+                      },
+                    ).catch((error) => {
+                      console.error(
+                        `[Automation] Kick failed for ${accountId}:`,
+                        error,
+                      )
+                    })
+                  }
                 }
               }
             }
@@ -659,7 +747,7 @@ export class Automation {
               const freshPartyState =
                 party.meta?.['Default:PartyState_s'] ?? ''
 
-              if (freshPartyState === 'PostMatchmaking') {
+              if (IN_MATCH_PARTY_STATES.has(freshPartyState)) {
                 return false
               }
             }

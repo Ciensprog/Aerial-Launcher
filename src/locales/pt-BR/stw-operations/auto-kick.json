@@ -1,5 +1,5 @@
 {
-  "note": "Nota: o Auto-Kick é acionado quando a experiência de comandante da conta muda, o que acontece assim que uma missão termina (vitória ou derrota). Para sair de uma missão sozinho, ou como líder do grupo, é necessária uma conta Helper.",
+  "note": "Nota: o Auto-Kick é acionado quando o contador de partidas jogadas da conta aumenta, o que acontece assim que uma missão termina (vitória ou derrota). Se você abandonar uma missão pelo menu do jogo, ou sair de Hestia, ninguém é expulso. Para sair de uma missão sozinho, ou como líder do grupo, é necessária uma conta Helper.",
   "description1": "O Auto-Kick monitora as contas selecionadas e, quando uma missão termina, expulsa o grupo e leva suas contas de volta ao lobby. Coletar recompensas é independente: acontece em cada conta que tiver Coletar ativado.",
   "description2": "A expulsão é inteligente: se várias contas suas estiverem na mesma missão, apenas uma delas faz o processo. Se o líder do grupo for uma de suas contas, ele expulsa todos (inclusive outros jogadores) e depois sai pelo Helper. Se o líder for outra pessoa, cada conta sua com Expulsar ativado sai sozinha pelo Helper.",
   "statuses": {

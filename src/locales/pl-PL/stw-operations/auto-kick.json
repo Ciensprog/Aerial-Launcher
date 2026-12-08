@@ -1,5 +1,5 @@
 {
-  "note": "Uwaga: Auto-Kick uruchamia się, gdy zmienia się doświadczenie dowódcy konta, co następuje zaraz po zakończeniu misji (wygranej lub przegranej). Aby opuścić misję solo lub jako lider ekipy, potrzebne jest konto Helper.",
+  "note": "Uwaga: Auto-Kick uruchamia się, gdy rośnie licznik rozegranych meczów konta, co następuje zaraz po zakończeniu misji (wygranej lub przegranej). Jeśli opuścisz misję z menu gry albo wyjdziesz z Hestii, nikt nie zostanie wyrzucony. Aby opuścić misję solo lub jako lider ekipy, potrzebne jest konto Helper.",
   "description1": "Auto-Kick obserwuje wybrane konta i po zakończeniu misji wyrzuca ekipę oraz przywraca twoje konta do lobby. Odbieranie nagród jest niezależne: odbywa się na każdym koncie z włączoną opcją Odbierz.",
   "description2": "Wyrzucanie jest inteligentne: jeśli kilka twoich kont jest w tej samej misji, proces wykonuje tylko jedno z nich. Jeśli liderem ekipy jest twoje konto, wyrzuca wszystkich (także innych graczy), a potem wychodzi przez Helpera. Jeśli liderem jest ktoś inny, każde twoje konto z włączonym wyrzucaniem wychodzi samo przez Helpera.",
   "statuses": {
