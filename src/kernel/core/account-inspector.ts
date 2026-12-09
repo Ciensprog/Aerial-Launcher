@@ -181,6 +181,17 @@ export class AccountInspector {
                     revision: party.revision,
                     applicants: party.applicants,
                     meta: party.meta,
+                    /**
+                     * Each member's meta (matchmaking progress, readiness,
+                     * stats): used to compare what the game publishes
+                     * for each member, e.g. a taxi vs the leader
+                     */
+                    members: party.members.map((member) => ({
+                      account_id: member.account_id,
+                      role: member.role,
+                      revision: member.revision,
+                      meta: member.meta,
+                    })),
                   }
                 : null,
             ),

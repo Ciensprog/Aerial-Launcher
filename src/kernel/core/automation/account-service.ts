@@ -199,8 +199,22 @@ export class AccountService {
   destroy() {
     this.emit(ServiceEvent.DESTROY)
 
-    this.connection.disconnect()
     this.connection.removeAllListeners()
+    /**
+     * If the socket is still connecting, ws reports "WebSocket was closed
+     * before the connection was established". Nothing to handle: we are
+     * closing it on purpose.
+     */
+    const emitter = this.connection as unknown as NodeJS.EventEmitter
+
+    emitter.on('error', () => {})
+
+    try {
+      this.connection.disconnect()
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    } catch (error) {
+      //
+    }
 
     this._activeEvents = []
     this._event.removeAllListeners()
