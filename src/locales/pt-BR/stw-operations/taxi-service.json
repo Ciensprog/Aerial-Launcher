@@ -1,5 +1,6 @@
 {
   "main": {
+    "note": "Use apenas contas NOVAS como Táxis",
     "actions": {
       "restart-all": "Reiniciar todos os táxis",
       "remove-all": "Remover todos os táxis"

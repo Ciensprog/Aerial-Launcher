@@ -1,5 +1,6 @@
 {
   "main": {
+    "note": "仅使用新账号作为出租车",
     "actions": {
       "restart-all": "重启所有出租车",
       "remove-all": "移除所有出租车"

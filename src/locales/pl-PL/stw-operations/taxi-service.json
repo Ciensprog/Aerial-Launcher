@@ -1,5 +1,6 @@
 {
   "main": {
+    "note": "Używaj jako Taxi tylko NOWYCH kont",
     "actions": {
       "restart-all": "Uruchom ponownie wszystkie taksówki",
       "remove-all": "Usuń wszystkie taksówki"
