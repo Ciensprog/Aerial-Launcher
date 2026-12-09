@@ -64,7 +64,7 @@
   "leave-mission": {
     "title": "Abbandona missione",
     "description": "Porta l'account fuori dalla missione e lo riporta da solo alla lobby, usando l'account Helper. Funziona da solo o in un party, senza influire sugli altri membri.",
-    "no-helper": "Configura un account Helper in Auto-Kick per usare questa opzione.",
+    "no-helper": "Configura un account Helper in Automazione per usare questa opzione.",
     "form": {
       "submit-button": "Abbandona Missione"
     },

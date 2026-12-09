@@ -15,5 +15,14 @@
     "kick": "Kick",
     "claim": "Claim",
     "transfer-mats": "Transfer mats"
+  },
+  "all-accounts": {
+    "title": "All accounts",
+    "enable-all": "Enable all",
+    "disable-all": "Disable all",
+    "hide-br-xp": {
+      "label": "Hide Battle Royale XP screen",
+      "note": "After claiming rewards, removes the notices that only contain XP so the rewards screen doesn't pop up in the lobby. The XP is kept."
+    }
   }
 }

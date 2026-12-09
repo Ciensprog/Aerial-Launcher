@@ -64,7 +64,7 @@
   "leave-mission": {
     "title": "退出任务",
     "description": "使用助手账号将账号带出任务，并让其独自回到大厅。单人或组队时都可使用，不影响其他队员。",
-    "no-helper": "请在 Auto-Kick 中设置助手账号以使用此选项。",
+    "no-helper": "请在 自动化 中设置助手账号以使用此选项。",
     "form": {
       "submit-button": "退出任务"
     },

@@ -15,6 +15,7 @@ export function useSetupForm() {
   const {
     autoDailyQuests,
     claimingRewards,
+    clearBrXpRewards,
     customProcess,
     missionInterval,
     epicGamesDir,
@@ -26,6 +27,7 @@ export function useSetupForm() {
     useShallow((state) => ({
       autoDailyQuests: state.autoDailyQuests,
       claimingRewards: state.claimingRewards,
+      clearBrXpRewards: state.clearBrXpRewards,
       customProcess: state.customProcess,
       missionInterval: state.missionInterval,
       epicGamesDir: state.epicGamesDir,
@@ -42,6 +44,7 @@ export function useSetupForm() {
       // omitting it here silently re-enabled Auto Daily Quests on restart
       autoDailyQuests,
       claimingRewards,
+      clearBrXpRewards,
       customProcess,
       missionInterval,
       epicGamesDir,

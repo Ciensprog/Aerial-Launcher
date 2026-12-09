@@ -16,5 +16,14 @@
     "kick": "踢出",
     "claim": "领取",
     "transfer-mats": "转移材料"
+  },
+  "all-accounts": {
+    "title": "所有账号",
+    "enable-all": "全部启用",
+    "disable-all": "全部禁用",
+    "hide-br-xp": {
+      "label": "隐藏大逃杀经验界面",
+      "note": "领取奖励后，移除仅包含经验的通知，使奖励界面不会在大厅中弹出。经验不会丢失。"
+    }
   }
 }

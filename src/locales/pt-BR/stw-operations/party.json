@@ -64,7 +64,7 @@
   "leave-mission": {
     "title": "Sair da missão",
     "description": "Tira a conta da missão e a leva de volta ao lobby, sozinha, usando a conta Helper. Funciona sozinho ou em grupo, sem afetar os outros membros.",
-    "no-helper": "Configure uma conta Helper no Auto-Kick para usar esta opção.",
+    "no-helper": "Configure uma conta Helper no Automação para usar esta opção.",
     "form": {
       "submit-button": "Sair da Missão"
     },

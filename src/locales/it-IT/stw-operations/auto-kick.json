@@ -15,5 +15,14 @@
     "kick": "Caccia",
     "claim": "Reclama",
     "transfer-mats": "Trasferisci Materiali"
+  },
+  "all-accounts": {
+    "title": "Tutti gli account",
+    "enable-all": "Attiva tutti",
+    "disable-all": "Disattiva tutti",
+    "hide-br-xp": {
+      "label": "Nascondi la schermata XP di Battaglia reale",
+      "note": "Dopo aver riscattato le ricompense, rimuove gli avvisi che contengono solo XP, così la schermata delle ricompense non compare nella lobby. Gli XP vengono mantenuti."
+    }
   }
 }

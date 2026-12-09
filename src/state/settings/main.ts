@@ -20,6 +20,7 @@ export const useSettingsStore = create<SettingsState>()(
   immer((set) => ({
     autoDailyQuests: true,
     claimingRewards: '',
+    clearBrXpRewards: true,
     customProcess: '',
     helperAccountId: '',
     missionInterval: '',
@@ -42,6 +43,10 @@ export const useSettingsStore = create<SettingsState>()(
 
       if (settings.claimingRewards !== undefined) {
         newData.claimingRewards = settings.claimingRewards
+      }
+
+      if (settings.clearBrXpRewards !== undefined) {
+        newData.clearBrXpRewards = settings.clearBrXpRewards
       }
 
       if (settings.helperAccountId !== undefined) {

@@ -5,7 +5,7 @@
   "stw-operations": {
     "title": "Operaciones STW",
     "options": {
-      "auto-kick": "Auto-expulsar",
+      "auto-kick": "Automatización",
       "taxi-service": "Servicio de Taxi",
       "party": "Grupo",
       "save-quests": "Guardar Progreso (Misiones)",

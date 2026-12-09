@@ -63,7 +63,7 @@
   },
   "leave-mission": {
     "description": "Saca a la cuenta de la misión y la regresa sola al menú principal usando la cuenta Helper. Funciona en solitario o dentro de un grupo, sin afectar a los demás miembros.",
-    "no-helper": "Configura una cuenta Helper en Auto-Kick para usar esta opción.",
+    "no-helper": "Configura una cuenta Helper en Automatización para usar esta opción.",
     "form": {
       "submit-button": "Abandonar Misión"
     },

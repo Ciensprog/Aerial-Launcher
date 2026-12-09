@@ -3,7 +3,7 @@
   "stw-operations": {
     "title": "STW操作",
     "options": {
-      "auto-kick": "オートキック",
+      "auto-kick": "オートメーション",
       "taxi-service": "タクシーサービス",
       "party": "パーティー",
       "save-quests": "クエストを保存",

@@ -79,6 +79,7 @@ export class DataDirectory {
   private static settingsDefaultData: Settings = {
     autoDailyQuests: true,
     claimingRewards: `${defaultClaimingRewardsDelay}`,
+    clearBrXpRewards: true,
     customProcess: 'FortniteClient-Win64-Shipping.exe',
     helperAccountId: '',
     missionInterval: `${defaultMissionInterval}`,

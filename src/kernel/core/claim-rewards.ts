@@ -18,6 +18,7 @@ import { SettingsManager } from '../startup/settings'
 import { MCPClaimRewards } from './mcp/claim-rewards'
 import { MCPStorageTransfer } from './mcp/storage-transfer'
 import { Authentication } from './authentication'
+import { BrXpGiftBoxes } from './br-xp-gift-boxes'
 
 import {
   getQueryProfile,
@@ -135,6 +136,15 @@ export class ClaimRewards {
 
           const accoladesResponse =
             await MCPClaimRewards.redeemSTWAccoladeTokens(account)
+
+          /**
+           * Redeeming accolades (and STW quests) creates XP-only gift boxes
+           * in the Battle Royale profile, which pop up a rewards screen the
+           * next time the lobby loads. Clear them; the XP stays granted.
+           */
+          if (settings.clearBrXpRewards !== false) {
+            BrXpGiftBoxes.clear(account).catch(() => {})
+          }
 
           const notifications: Array<{
             itemType: string

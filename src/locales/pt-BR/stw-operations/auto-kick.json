@@ -15,5 +15,14 @@
     "kick": "Expulsar",
     "claim": "Coletar",
     "transfer-mats": "Transferir materiais"
+  },
+  "all-accounts": {
+    "title": "Todas as contas",
+    "enable-all": "Ativar todas",
+    "disable-all": "Desativar todas",
+    "hide-br-xp": {
+      "label": "Ocultar a tela de XP do Battle Royale",
+      "note": "Depois de resgatar recompensas, remove os avisos que contêm apenas XP para que a tela de recompensas não apareça no lobby. O XP é mantido."
+    }
   }
 }

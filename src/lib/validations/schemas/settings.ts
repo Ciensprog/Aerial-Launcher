@@ -32,6 +32,7 @@ export const settingsSchema = z.object({
     defaultValue: defaultClaimingRewardsDelay,
     range: claimingRewardsDelayRange,
   }),
+  clearBrXpRewards: z.boolean().default(true),
   customProcess: z.string().trim().min(1),
   helperAccountId: z.string().trim().optional(),
   missionInterval: createRangeValidation({

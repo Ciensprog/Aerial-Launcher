@@ -5,7 +5,7 @@
   "stw-operations": {
     "title": "STW 操作",
     "options": {
-      "auto-kick": "自动踢出",
+      "auto-kick": "自动化",
       "taxi-service": "出租车服务",
       "party": "队伍",
       "save-quests": "保存任务",

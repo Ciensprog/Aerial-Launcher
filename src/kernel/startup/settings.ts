@@ -88,6 +88,10 @@ export class SettingsManager {
       claimingRewards:
         result.settings.claimingRewards ??
         defaultSettingsData.claimingRewards,
+      clearBrXpRewards:
+        result.settings.clearBrXpRewards ??
+        defaultSettingsData.clearBrXpRewards ??
+        true,
       customProcess:
         result.settings.customProcess ?? defaultSettingsData.customProcess,
       helperAccountId:

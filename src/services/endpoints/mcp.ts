@@ -665,3 +665,67 @@ export function setItemFavoriteStatusBatch({
     },
   )
 }
+export interface MCPAthenaGiftBoxProfile {
+  profileChanges: Array<{
+    profile?: {
+      items?: Record<
+        string,
+        {
+          templateId: string
+          attributes?: {
+            lootList?: Array<{ itemType?: string; quantity?: number }>
+          }
+          quantity?: number
+        }
+      >
+    }
+  }>
+}
+
+export function getQueryProfileAthena({
+  accessToken,
+  accountId,
+}: {
+  accessToken: string
+  accountId: string
+}) {
+  return baseGameService.post<MCPAthenaGiftBoxProfile>(
+    `/profile/${accountId}/client/QueryProfile`,
+    {},
+    {
+      headers: {
+        Authorization: `bearer ${accessToken}`,
+      },
+      params: {
+        profileId: 'athena',
+        rvn: -1,
+      },
+    },
+  )
+}
+
+export function removeGiftBox({
+  accessToken,
+  accountId,
+  giftBoxItemIds,
+}: {
+  accessToken: string
+  accountId: string
+  giftBoxItemIds: Array<string>
+}) {
+  return baseGameService.post<unknown>(
+    `/profile/${accountId}/client/RemoveGiftBox`,
+    {
+      giftBoxItemIds,
+    },
+    {
+      headers: {
+        Authorization: `bearer ${accessToken}`,
+      },
+      params: {
+        profileId: 'athena',
+        rvn: -1,
+      },
+    },
+  )
+}

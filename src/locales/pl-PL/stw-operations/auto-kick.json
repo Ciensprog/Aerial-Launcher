@@ -15,5 +15,14 @@
     "kick": "Wyrzuć",
     "claim": "Odbierz",
     "transfer-mats": "Przenieś materiały"
+  },
+  "all-accounts": {
+    "title": "Wszystkie konta",
+    "enable-all": "Włącz wszystkie",
+    "disable-all": "Wyłącz wszystkie",
+    "hide-br-xp": {
+      "label": "Ukryj ekran XP w Battle Royale",
+      "note": "Po odebraniu nagród usuwa powiadomienia zawierające tylko XP, aby ekran nagród nie pojawiał się w lobby. XP zostaje zachowane."
+    }
   }
 }

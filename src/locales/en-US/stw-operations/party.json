@@ -63,7 +63,7 @@
   },
   "leave-mission": {
     "description": "Pulls the account out of its mission and back to the lobby, alone, using the Helper account. Works solo or inside a party without affecting the other members.",
-    "no-helper": "Set a Helper account in Auto-Kick to use this option.",
+    "no-helper": "Set a Helper account in Automation to use this option.",
     "form": {
       "submit-button": "Leave Mission"
     },

@@ -68,7 +68,7 @@
   "leave-mission": {
     "title": "Opuść misję",
     "description": "Wyciąga konto z misji i przywraca je samo do lobby, korzystając z konta Helper. Działa solo lub w ekipie, bez wpływu na pozostałych członków.",
-    "no-helper": "Ustaw konto Helper w Auto-Kick, aby użyć tej opcji.",
+    "no-helper": "Ustaw konto Helper w Automatyzacja, aby użyć tej opcji.",
     "form": {
       "submit-button": "Opuść Misję"
     },

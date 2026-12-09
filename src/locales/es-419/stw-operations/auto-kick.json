@@ -15,5 +15,14 @@
     "kick": "Expulsar",
     "claim": "Reclamar",
     "transfer-mats": "Transferir mats"
+  },
+  "all-accounts": {
+    "title": "Todas las cuentas",
+    "enable-all": "Activar todas",
+    "disable-all": "Desactivar todas",
+    "hide-br-xp": {
+      "label": "Ocultar pantalla de XP de Battle Royale",
+      "note": "Después de reclamar recompensas, quita los avisos que solo contienen XP para que la pantalla de recompensas no aparezca en el lobby. La XP se conserva."
+    }
   }
 }

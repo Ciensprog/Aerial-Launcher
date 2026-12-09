@@ -15,5 +15,14 @@
     "kick": "キック",
     "claim": "受け取る",
     "transfer-mats": "資材を転送"
+  },
+  "all-accounts": {
+    "title": "すべてのアカウント",
+    "enable-all": "すべて有効",
+    "disable-all": "すべて無効",
+    "hide-br-xp": {
+      "label": "バトルロイヤルのXP画面を非表示",
+      "note": "報酬の受け取り後、XPのみの通知を削除し、ロビーで報酬画面が表示されないようにします。XPは失われません。"
+    }
   }
 }

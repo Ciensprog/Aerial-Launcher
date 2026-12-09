@@ -37,8 +37,11 @@ import {
 } from '../../../hooks/settings'
 import { useAutomationData } from './-hooks'
 
+import { useSettingsStore } from '../../../state/settings/main'
+
 import { checkIfCustomDisplayNameIsValid } from '../../../lib/validations/properties'
 import { cn, parseCustomDisplayName } from '../../../lib/utils'
+import { buildSettingsSnapshot } from '../../../lib/settings/snapshot'
 
 export const Route = createRoute({
   getParentRoute: () => RootRoute,
@@ -154,9 +157,33 @@ export function Content() {
     handleReloadAll,
     handleRemoveAccount,
     handleRemoveAll,
+    handleToggleActionForAll,
     handleUpdateClaimAction,
+    isActionEnabledForAll,
     onSelectItem,
   } = useAutomationData()
+  const clearBrXpRewards = useSettingsStore(
+    (state) => state.clearBrXpRewards,
+  )
+
+  const handleClearBrXpRewardsChange = (checked: boolean) => {
+    const state = useSettingsStore.getState()
+    const updated = buildSettingsSnapshot(state, {
+      clearBrXpRewards: checked,
+    })
+
+    state.updateSettings({ clearBrXpRewards: checked })
+    window.electronAPI.updateSettings(updated)
+  }
+
+  const allAccountsOptions = [
+    { type: 'kick', label: t('auto-kick.options.kick') },
+    { type: 'claim', label: t('auto-kick.options.claim') },
+    {
+      type: 'transferMats',
+      label: t('auto-kick.options.transfer-mats'),
+    },
+  ] as const
   const { accountsArray, accountList } = useGetAccounts()
   const { getGroupTagsByAccountId } = useGetGroups()
   const { getMenuOptionVisibility } =
@@ -413,6 +440,48 @@ export function Content() {
                     parties of 2+ players, but will not leave solo missions.
                   </p>
                 )}
+              </div>
+
+              <div className="border-t pt-4 space-y-2">
+                <h3 className="font-medium text-sm">
+                  {t('auto-kick.all-accounts.title')}
+                </h3>
+                {allAccountsOptions.map(({ type, label }) => {
+                  const allEnabled = isActionEnabledForAll(type)
+
+                  return (
+                    <div
+                      key={type}
+                      className="flex items-center justify-between gap-3 text-sm"
+                    >
+                      <span>{label}</span>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant={allEnabled ? 'outline' : 'secondary'}
+                        className="h-7 min-w-28 text-xs"
+                        onClick={() => handleToggleActionForAll(type)}
+                        disabled={accounts.length <= 0}
+                      >
+                        {allEnabled
+                          ? t('auto-kick.all-accounts.disable-all')
+                          : t('auto-kick.all-accounts.enable-all')}
+                      </Button>
+                    </div>
+                  )
+                })}
+                <div className="flex items-center justify-between gap-4 pt-1 text-sm">
+                  <span>
+                    {t('auto-kick.all-accounts.hide-br-xp.label')}
+                    <span className="block mt-0.5 text-muted-foreground text-xs">
+                      {t('auto-kick.all-accounts.hide-br-xp.note')}
+                    </span>
+                  </span>
+                  <Switch
+                    checked={clearBrXpRewards}
+                    onCheckedChange={handleClearBrXpRewardsChange}
+                  />
+                </div>
               </div>
             </CardContent>
           </Card>

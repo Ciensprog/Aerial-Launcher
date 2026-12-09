@@ -5,7 +5,7 @@
   "stw-operations": {
     "title": "ПВЕ Операции",
     "options": {
-      "auto-kick": "АвтоКик",
+      "auto-kick": "Автоматизация",
       "taxi-service": "Такси Сервис",
       "party": "Управление Группой",
       "save-quests": "Сохранить Квесты",

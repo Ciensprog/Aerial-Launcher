@@ -6,7 +6,7 @@
   "stw-operations": {
     "title": "STW Operations",
     "options": {
-      "auto-kick": "Auto-kick",
+      "auto-kick": "Automation",
       "taxi-service": "Taxi Service",
       "party": "Party",
       "save-quests": "Save Quests",

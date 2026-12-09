@@ -165,6 +165,7 @@ function AutoDailyQuestsSwitch() {
     const updated = {
       autoDailyQuests: checked,
       claimingRewards: settings.claimingRewards,
+      clearBrXpRewards: settings.clearBrXpRewards,
       customProcess: settings.customProcess,
       missionInterval: settings.missionInterval,
       path: settings.path,
