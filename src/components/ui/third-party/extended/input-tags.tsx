@@ -15,6 +15,11 @@ export type SelectOption = {
   value: string
 }
 
+export type SelectOptionGroup = {
+  label: string
+  options: Array<SelectOption>
+}
+
 export type SelectCustomFilter =
   | ((
       candidate: FilterOptionOption<SelectOption>,
@@ -37,7 +42,7 @@ export function InputTags({
   customFilter?: SelectCustomFilter
   isDisabled?: boolean
   menuPortalTarget?: string
-  options: Array<SelectOption>
+  options: Array<SelectOption> | Array<SelectOptionGroup>
   placeholder: string
   value: Array<SelectOption>
 
@@ -69,6 +74,9 @@ export function InputTags({
         container: () => 'border rounded-md',
         control: () => 'bg-background pl-3 pr-2 py-1.5 rounded-md',
         dropdownIndicator: () => 'pl-1.5 text-muted-foreground',
+        group: () => 'py-1',
+        groupHeading: () =>
+          'font-semibold px-2 py-1 text-muted-foreground text-xs uppercase',
         indicatorSeparator: () => 'bg-[hsl(var(--border))]',
         input: () => 'text-sm',
         menu: () =>

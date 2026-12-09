@@ -12,6 +12,7 @@ import type {
 import type { AlertsDoneSearchPlayerConfig } from '../types/alerts'
 import type { AuthenticationByDeviceProperties } from '../types/authentication'
 import type { AutomationServiceActionConfig } from '../types/automation'
+import type { DailyQuestsAutomationConfig } from '../types/daily-quests'
 import type { GroupRecord } from '../types/groups'
 import type { CustomizableMenuSettings, Settings } from '../types/settings'
 import type { TagRecord } from '../types/tags'
@@ -70,6 +71,7 @@ import { HelperManager } from './startup/helper'
 import { AccountInspector } from './core/account-inspector'
 import { Application } from './startup/application'
 import { CustomStatus } from './startup/custom-status'
+import { DailyQuestsAutomation } from './startup/daily-quests'
 import {
   AutoLlamas,
   ProcessAutoLlamas,
@@ -584,6 +586,26 @@ const gotTheLock = app.requestSingleInstanceLock()
       ElectronAPIEventKeys.DailyQuestReroll,
       async (_, account: AccountData, questId: string) => {
         await MCPDailyQuests.reroll(account, questId)
+        await DailyQuestsAutomation.pin([account])
+      },
+    )
+
+    ipcMain.on(
+      ElectronAPIEventKeys.DailyQuestsClaim,
+      async (_, accounts: Array<AccountData>) => {
+        await MCPClientQuestLogin.claim(accounts)
+        await DailyQuestsAutomation.pin(accounts)
+      },
+    )
+
+    ipcMain.on(ElectronAPIEventKeys.DailyQuestsAutomationLoad, async () => {
+      await DailyQuestsAutomation.load()
+    })
+
+    ipcMain.on(
+      ElectronAPIEventKeys.DailyQuestsAutomationUpdate,
+      async (_, config: Partial<DailyQuestsAutomationConfig>) => {
+        await DailyQuestsAutomation.update(config)
       },
     )
 
@@ -1117,22 +1139,11 @@ const gotTheLock = app.requestSingleInstanceLock()
     )
 
     /**
-     * Auto Daily Quests (ClientQuestLogin)
+     * Daily Quests automation: claim and/or replace unwanted daily quests
+     * for the accounts selected in the Daily Quests page
      */
 
-    const runAutoDailyQuests = async () => {
-      const settings = await SettingsManager.getData()
-
-      if (!settings.autoDailyQuests) {
-        return
-      }
-
-      const accounts = AccountsManager.getAccounts()
-
-      if (accounts.size > 0) {
-        MCPClientQuestLogin.save([...accounts.values()])
-      }
-    }
+    const runAutoDailyQuests = () => DailyQuestsAutomation.run()
 
     schedule.scheduleJob(
       {

@@ -125,6 +125,11 @@ export enum ElectronAPIEventKeys {
   DailyQuestsNotification = 'daily-quests:notification',
   DailyQuestReroll = 'daily-quests:reroll',
   DailyQuestRerollNotification = 'daily-quests:reroll:notification',
+  DailyQuestsClaim = 'daily-quests:claim',
+  DailyQuestsClaimNotification = 'daily-quests:claim:notification',
+  DailyQuestsAutomationLoad = 'daily-quests:automation:load',
+  DailyQuestsAutomationLoadResponse = 'daily-quests:automation:load:response',
+  DailyQuestsAutomationUpdate = 'daily-quests:automation:update',
 
   SetHombaseName = 'homebase-name:set',
   HomebaseNameNotification = 'homebase-name:notification',

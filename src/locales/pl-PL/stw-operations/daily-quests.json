@@ -1,8 +1,12 @@
 {
   "description": "Pobieraj codzienne zadania i zarządzaj przerzuceniami dla wybranych kont.",
+  "select-accounts": {
+    "title": "Wybierz Konta"
+  },
   "form": {
     "submit-button": "Wczytaj Codzienne Zadania",
-    "replace-button": "Zastąp"
+    "replace-button": "Zastąp",
+    "claim-button": "Odbierz Codzienne Zadanie"
   },
   "list": {
     "description": "Aktywne codzienne zadania dla wybranych kont.",
@@ -16,7 +20,25 @@
   },
   "notifications": {
     "rerolled": "Codzienne zadanie zostało zastąpione.",
-    "failed": "Nie udało się zastąpić codziennego zadania."
+    "failed": "Nie udało się zastąpić codziennego zadania.",
+    "claimed": "Odebrano codzienne zadanie na {{count}} kontach."
+  },
+  "automation": {
+    "title": "Zadania Automatyczne",
+    "description": "Uruchamia się codziennie przy resecie (00:00 UTC) dla kont wybranych powyżej.",
+    "auto-claim": "Auto-Dzienne",
+    "auto-replace": "Auto-Wymiana",
+    "replace-list": "Codzienne zadania do wymiany",
+    "remove": "Usuń",
+    "pin-note": "Codzienne zadania, które nie są ustawione do wymiany, są automatycznie przypinane w grze.",
+    "sections": {
+      "scouting": "Zwiad",
+      "destroy": "Niszczenie",
+      "extermination": "Eksterminacja",
+      "specialist": "Specjalista",
+      "survivors": "Ocaleni",
+      "others": "Inne"
+    }
   },
   "quests": {
     "daily_destroyarcademachines": "Demolka dnia (automaty do gier)",

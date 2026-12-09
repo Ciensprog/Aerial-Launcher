@@ -1,6 +1,7 @@
 import type { AccountList } from '../../types/accounts'
 import type { AutoLlamasRecord } from '../../types/auto-llamas'
 import type { AutomationAccountFileDataList } from '../../types/automation'
+import type { DailyQuestsAutomationConfig } from '../../types/daily-quests'
 import type { FriendRecord, InviteTagsRecord } from '../../types/friends'
 import type { GroupRecord } from '../../types/groups'
 import type {
@@ -158,6 +159,19 @@ export class DataDirectory {
   )
   private static autoLlamasDefaultData: AutoLlamasRecord = {}
 
+  static dailyQuestsFilePath = path.join(
+    DataDirectory.dataDirectoryPath,
+    'daily-quests.json',
+  )
+  private static dailyQuestsDefaultData: DailyQuestsAutomationConfig = {
+    autoClaim: false,
+    autoReplace: false,
+    accounts: [],
+    tags: [],
+    accountIds: [],
+    replaceQuests: [],
+  }
+
   static miniBossesFilePath = path.join(
     DataDirectory.dataDirectoryPath,
     'mini-bosses.json',
@@ -215,6 +229,7 @@ export class DataDirectory {
     await DataDirectory.getOrCreateUrnsJsonFile()
     await DataDirectory.getOrCreateAutoLlamasJsonFile()
     await DataDirectory.getOrCreateMiniBossesJsonFile()
+    await DataDirectory.getOrCreateDailyQuestsJsonFile()
   }
 
   /**
@@ -928,6 +943,59 @@ export class DataDirectory {
         },
       },
     )
+  }
+
+  /**
+   * Creating daily-quests.json
+   */
+  private static async getOrCreateDailyQuestsJsonFile() {
+    const initialData = DataDirectory.dailyQuestsDefaultData
+
+    return await DataDirectory.getOrCreateJsonFile(
+      DataDirectory.dailyQuestsFilePath,
+      {
+        defaults: {
+          rawString: JSON.stringify(initialData),
+          value: initialData,
+        },
+      },
+    )
+  }
+
+  /**
+   * Get data from daily-quests.json (Daily Quests automation)
+   */
+  static async getDailyQuestsFile(): Promise<DailyQuestsAutomationConfig> {
+    const defaults = DataDirectory.dailyQuestsDefaultData
+
+    try {
+      const result = await DataDirectory.getOrCreateDailyQuestsJsonFile()
+      const data = JSON.parse(result) as Partial<DailyQuestsAutomationConfig>
+      const toStrings = (value: unknown) =>
+        Array.isArray(value)
+          ? value.filter((item): item is string => typeof item === 'string')
+          : []
+
+      return {
+        autoClaim: data.autoClaim === true,
+        autoReplace: data.autoReplace === true,
+        accounts: toStrings(data.accounts),
+        tags: toStrings(data.tags),
+        accountIds: toStrings(data.accountIds),
+        replaceQuests: toStrings(data.replaceQuests),
+      }
+
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    } catch (error) {
+      return { ...defaults }
+    }
+  }
+
+  /**
+   * Update daily-quests.json
+   */
+  static async updateDailyQuestsFile(data: DailyQuestsAutomationConfig) {
+    await DataDirectory.updateJsonFile(DataDirectory.dailyQuestsFilePath, data)
   }
 
   /**
