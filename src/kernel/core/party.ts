@@ -422,7 +422,11 @@ export class Party {
 
         if (response.success) {
           resolvedId = response.data.id
-          resolvedDisplayName = response.data.displayName
+          resolvedDisplayName =
+            response.data.displayName ??
+            response.data.externalAuths?.xbl?.externalDisplayName ??
+            response.data.externalAuths?.psn?.externalDisplayName ??
+            null
         } else {
           console.warn(
             `[Party][AddNewFriend] Lookup failed for "${cleanDisplayName}":`,
@@ -432,6 +436,11 @@ export class Party {
           sendResponse()
           return
         }
+      }
+
+      if (!resolvedDisplayName) {
+        // Console-only accounts have no Epic display name
+        resolvedDisplayName = resolvedId
       }
 
       const fileJson = await DataDirectory.getFriendsFile()

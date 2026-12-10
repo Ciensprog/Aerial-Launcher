@@ -15,6 +15,7 @@ import { Route as SettingsRouteRouteImport } from './routes/settings/route'
 import { Route as AccountManagementDevicesAuthRouteRouteImport } from './routes/account-management/devices-auth/route'
 import { Route as AccountManagementEpicGamesSettingsRouteRouteImport } from './routes/account-management/epic-games-settings/route'
 import { Route as AccountManagementEulaRouteRouteImport } from './routes/account-management/eula/route'
+import { Route as AccountManagementFriendsManagementRouteRouteImport } from './routes/account-management/friends-management/route'
 import { Route as AccountManagementRedeemCodesRouteRouteImport } from './routes/account-management/redeem-codes/route'
 import { Route as AccountManagementVbucksInformationRouteRouteImport } from './routes/account-management/vbucks-information/route'
 import { Route as AccountsRemoveRouteRouteImport } from './routes/accounts/remove/route'
@@ -67,6 +68,12 @@ const AccountManagementEulaRouteRoute =
   AccountManagementEulaRouteRouteImport.update({
     id: '/account-management/eula',
     path: '/account-management/eula',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const AccountManagementFriendsManagementRouteRoute =
+  AccountManagementFriendsManagementRouteRouteImport.update({
+    id: '/account-management/friends-management',
+    path: '/account-management/friends-management',
     getParentRoute: () => rootRouteImport,
   } as any)
 const AccountManagementRedeemCodesRouteRoute =
@@ -192,6 +199,7 @@ export interface FileRoutesByFullPath {
   '/account-management/devices-auth': typeof AccountManagementDevicesAuthRouteRoute
   '/account-management/epic-games-settings': typeof AccountManagementEpicGamesSettingsRouteRoute
   '/account-management/eula': typeof AccountManagementEulaRouteRoute
+  '/account-management/friends-management': typeof AccountManagementFriendsManagementRouteRoute
   '/account-management/redeem-codes': typeof AccountManagementRedeemCodesRouteRoute
   '/account-management/vbucks-information': typeof AccountManagementVbucksInformationRouteRoute
   '/accounts/remove': typeof AccountsRemoveRouteRoute
@@ -220,6 +228,7 @@ export interface FileRoutesByTo {
   '/account-management/devices-auth': typeof AccountManagementDevicesAuthRouteRoute
   '/account-management/epic-games-settings': typeof AccountManagementEpicGamesSettingsRouteRoute
   '/account-management/eula': typeof AccountManagementEulaRouteRoute
+  '/account-management/friends-management': typeof AccountManagementFriendsManagementRouteRoute
   '/account-management/redeem-codes': typeof AccountManagementRedeemCodesRouteRoute
   '/account-management/vbucks-information': typeof AccountManagementVbucksInformationRouteRoute
   '/accounts/remove': typeof AccountsRemoveRouteRoute
@@ -249,6 +258,7 @@ export interface FileRoutesById {
   '/account-management/devices-auth': typeof AccountManagementDevicesAuthRouteRoute
   '/account-management/epic-games-settings': typeof AccountManagementEpicGamesSettingsRouteRoute
   '/account-management/eula': typeof AccountManagementEulaRouteRoute
+  '/account-management/friends-management': typeof AccountManagementFriendsManagementRouteRoute
   '/account-management/redeem-codes': typeof AccountManagementRedeemCodesRouteRoute
   '/account-management/vbucks-information': typeof AccountManagementVbucksInformationRouteRoute
   '/accounts/remove': typeof AccountsRemoveRouteRoute
@@ -279,6 +289,7 @@ export interface FileRouteTypes {
     | '/account-management/devices-auth'
     | '/account-management/epic-games-settings'
     | '/account-management/eula'
+    | '/account-management/friends-management'
     | '/account-management/redeem-codes'
     | '/account-management/vbucks-information'
     | '/accounts/remove'
@@ -307,6 +318,7 @@ export interface FileRouteTypes {
     | '/account-management/devices-auth'
     | '/account-management/epic-games-settings'
     | '/account-management/eula'
+    | '/account-management/friends-management'
     | '/account-management/redeem-codes'
     | '/account-management/vbucks-information'
     | '/accounts/remove'
@@ -335,6 +347,7 @@ export interface FileRouteTypes {
     | '/account-management/devices-auth'
     | '/account-management/epic-games-settings'
     | '/account-management/eula'
+    | '/account-management/friends-management'
     | '/account-management/redeem-codes'
     | '/account-management/vbucks-information'
     | '/accounts/remove'
@@ -364,6 +377,7 @@ export interface RootRouteChildren {
   AccountManagementDevicesAuthRouteRoute: typeof AccountManagementDevicesAuthRouteRoute
   AccountManagementEpicGamesSettingsRouteRoute: typeof AccountManagementEpicGamesSettingsRouteRoute
   AccountManagementEulaRouteRoute: typeof AccountManagementEulaRouteRoute
+  AccountManagementFriendsManagementRouteRoute: typeof AccountManagementFriendsManagementRouteRoute
   AccountManagementRedeemCodesRouteRoute: typeof AccountManagementRedeemCodesRouteRoute
   AccountManagementVbucksInformationRouteRoute: typeof AccountManagementVbucksInformationRouteRoute
   AccountsRemoveRouteRoute: typeof AccountsRemoveRouteRoute
@@ -428,6 +442,13 @@ declare module '@tanstack/react-router' {
       path: '/account-management/eula'
       fullPath: '/account-management/eula'
       preLoaderRoute: typeof AccountManagementEulaRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/account-management/friends-management': {
+      id: '/account-management/friends-management'
+      path: '/account-management/friends-management'
+      fullPath: '/account-management/friends-management'
+      preLoaderRoute: typeof AccountManagementFriendsManagementRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/account-management/redeem-codes': {
@@ -582,6 +603,8 @@ const rootRouteChildren: RootRouteChildren = {
   AccountManagementEpicGamesSettingsRouteRoute:
     AccountManagementEpicGamesSettingsRouteRoute,
   AccountManagementEulaRouteRoute: AccountManagementEulaRouteRoute,
+  AccountManagementFriendsManagementRouteRoute:
+    AccountManagementFriendsManagementRouteRoute,
   AccountManagementRedeemCodesRouteRoute:
     AccountManagementRedeemCodesRouteRoute,
   AccountManagementVbucksInformationRouteRoute:
