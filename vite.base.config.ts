@@ -6,21 +6,17 @@ import path from 'node:path'
 import { TanStackRouterVite } from '@tanstack/router-vite-plugin'
 import react from '@vitejs/plugin-react-swc'
 
-import packageJson from './package.json'
-
 export const builtins = [
   'electron',
   ...builtinModules.map((m) => [m, `node:${m}`]).flat(),
 ]
 
-export const external = [
-  ...builtins,
-  ...Object.keys(
-    'dependencies' in packageJson
-      ? (packageJson.dependencies as Record<string, unknown>)
-      : {}
-  ),
-]
+// Main and preload bundle their dependencies, so the packaged app does not
+// need node_modules. Only native modules stay external: they are shipped
+// on their own (see `ignore` in forge.config.ts).
+export const nativeModules = ['node-process-watcher']
+
+export const external = [...builtins, ...nativeModules]
 
 export function getBuildConfig(env: ConfigEnv<'build'>): UserConfig {
   const { root, mode, command } = env

@@ -1,28 +1,68 @@
 import type { ForgeConfig } from '@electron-forge/shared-types'
 
+import fs from 'node:fs/promises'
+import path from 'node:path'
+
 import { MakerSquirrel } from '@electron-forge/maker-squirrel'
 import { FusesPlugin } from '@electron-forge/plugin-fuses'
 import { VitePlugin } from '@electron-forge/plugin-vite'
 import { FuseV1Options, FuseVersion } from '@electron/fuses'
 
 import packageJson from './package.json'
+import { nativeModules } from './vite.base.config'
+
+const KEEP_CHROMIUM_LOCALES = new Set(
+  ['en-US', 'es', 'es-419', 'it', 'ja', 'pl', 'pt-BR', 'ru', 'zh-CN'].map(
+    (locale) => `${locale}.pak`
+  )
+)
 
 const config: ForgeConfig = {
   packagerConfig: {
     asar: true,
     icon: 'icon-transparent.ico',
-    // Forge 8 dropped the Vite plugin's automatic dependency copy and
-    // its filter only lets /.vite through. Main deps are still
-    // externalized in vite.base.config.ts (node-process-watcher is
-    // native), so we widen the filter to node_modules.
+    // Main/preload bundle their dependencies (vite.base.config.ts) and the
+    // renderer is bundled too, so ship only the build output plus the
+    // runtime files of the native module: its JS loader and .node binary,
+    // not its sources or build leftovers (.obj/.pdb).
     ignore: (file) => {
       if (!file) return false
-      if (file.startsWith('/node_modules/.vite')) return true
-      return !file.startsWith('/.vite') && !file.startsWith('/node_modules')
+      if (file === '/package.json' || file.startsWith('/.vite')) return false
+      if (file === '/node_modules') return false
+      for (const name of nativeModules) {
+        const root = `/node_modules/${name}`
+        if (file === root) return false
+        if (file.startsWith(`${root}/`)) {
+          const rest = file.slice(root.length)
+          const keep =
+            rest === '/package.json' ||
+            rest === '/lib' ||
+            rest.startsWith('/lib/') ||
+            rest === '/build' ||
+            rest === '/build/Release' ||
+            (rest.startsWith('/build/Release/') && rest.endsWith('.node'))
+          return !keep
+        }
+      }
+      return true
     },
     // STW Shop reads assets/data/stw-items.json and indexes assets/images
     // at runtime (see kernel/core/shop-assets.ts)
     extraResource: ['assets'],
+    // Chromium ships ~55 locale packs (~50 MB) that only translate its own
+    // built-in strings. Keep the ones matching the app's languages
+    // (src/locales); Chromium falls back to en-US for the rest.
+    afterExtract: [
+      async ({ buildPath }) => {
+        const dir = path.join(buildPath, 'locales')
+        const files = await fs.readdir(dir)
+        await Promise.all(
+          files
+            .filter((file) => !KEEP_CHROMIUM_LOCALES.has(file))
+            .map((file) => fs.rm(path.join(dir, file)))
+        )
+      },
+    ],
   },
   rebuildConfig: {},
   makers: [
