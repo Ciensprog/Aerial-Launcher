@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { createRoute } from '@tanstack/react-router'
 import { UpdateIcon } from '@radix-ui/react-icons'
 import { useTranslation } from 'react-i18next'
@@ -27,6 +27,7 @@ import { BulkTags, getBulkTags } from '../../../config/constants/tags'
 import { useGetAccounts } from '../../../hooks/accounts'
 import { useGetGroups } from '../../../hooks/groups'
 import { useGetTags } from '../../../hooks/tags'
+import { InfoTip } from '../../../components/ui/extended/info-tip'
 import { cn, parseCustomDisplayName } from '../../../lib/utils'
 import type {
   BulkAccountLlamaSummary,
@@ -293,52 +294,17 @@ function SettingInfoTooltip({
   title: string
   lines: string[]
 }) {
-  const [open, setOpen] = useState(false)
-  const containerRef = useRef<HTMLDivElement | null>(null)
-
-  useEffect(() => {
-    if (!open) return
-    const handleOutside = (e: MouseEvent) => {
-      if (
-        containerRef.current &&
-        !containerRef.current.contains(e.target as Node)
-      ) {
-        setOpen(false)
-      }
-    }
-    document.addEventListener('mousedown', handleOutside)
-    return () => document.removeEventListener('mousedown', handleOutside)
-  }, [open])
-
   return (
-    <div
-      ref={containerRef}
-      className="relative"
-      onMouseEnter={() => setOpen(true)}
-      onMouseLeave={() => setOpen(false)}
-    >
-      <button
-        type="button"
-        onClick={() => setOpen((prev) => !prev)}
-        aria-label={`${title} info`}
-        className="size-5 rounded-full border border-muted-foreground/50 text-[11px] font-bold text-muted-foreground hover:text-foreground hover:border-foreground flex items-center justify-center transition-colors cursor-pointer"
-      >
-        ?
-      </button>
-
-      {open && (
-        <div className="absolute right-0 top-7 z-50 w-72 rounded-lg border bg-popover p-3.5 text-popover-foreground shadow-xl space-y-2 text-xs leading-relaxed">
-          <p className="text-xs font-bold tracking-wide text-white uppercase">
-            {title}
-          </p>
-          {lines.map((line, idx) => (
-            <p key={idx} className="text-muted-foreground">
-              {line}
-            </p>
-          ))}
-        </div>
-      )}
-    </div>
+    <InfoTip label={`${title} info`} className="space-y-2">
+      <p className="text-xs font-bold tracking-wide text-white uppercase">
+        {title}
+      </p>
+      {lines.map((line, idx) => (
+        <p key={idx} className="text-muted-foreground">
+          {line}
+        </p>
+      ))}
+    </InfoTip>
   )
 }
 
@@ -415,7 +381,6 @@ function StwShopContent() {
   const [selectedAccountId, setSelectedAccountId] = useState<string>('')
   const [bulkMode, setBulkMode] = useState(false)
   const [selectedBulkTags, setSelectedBulkTags] = useState<string[]>([])
-  const [showBulkGuide, setShowBulkGuide] = useState(false)
 
   const [bulkBalances, setBulkBalances] = useState<ShopBalanceItem[]>([])
   const [bulkLlamas, setBulkLlamas] = useState<UnopenedLlamaItem[]>([])
@@ -450,7 +415,6 @@ function StwShopContent() {
     initialQty?: number
   } | null>(null)
 
-  const guideRef = useRef<HTMLDivElement | null>(null)
 
   const appendHistory = (lines: string | string[] | undefined) => {
     if (!lines) return
@@ -488,17 +452,6 @@ function StwShopContent() {
     }))
     appendHistory(`[SETTINGS] Recycle ${category} -> ${value}`)
   }
-
-  useEffect(() => {
-    if (!showBulkGuide) return
-    const handleOutside = (e: MouseEvent) => {
-      if (guideRef.current && !guideRef.current.contains(e.target as Node)) {
-        setShowBulkGuide(false)
-      }
-    }
-    document.addEventListener('mousedown', handleOutside)
-    return () => document.removeEventListener('mousedown', handleOutside)
-  }, [showBulkGuide])
 
   const loadShop = async (accountId?: string) => {
     setLoading(true)
@@ -1274,10 +1227,7 @@ function StwShopContent() {
               <div className="flex flex-col items-end gap-2.5">
                 <div className="flex items-center gap-3">
                   {/* Switch grande de Bulk Mode + icono de guía ? */}
-                  <div
-                    className="relative flex items-center gap-2.5"
-                    ref={guideRef}
-                  >
+                  <div className="relative flex items-center gap-2.5">
                     <span className="text-sm font-semibold text-foreground select-none">
                       Bulk Mode
                     </span>
@@ -1301,43 +1251,30 @@ function StwShopContent() {
                       />
                     </button>
 
-                    <div
-                      className="relative"
-                      onMouseEnter={() => setShowBulkGuide(true)}
-                      onMouseLeave={() => setShowBulkGuide(false)}
+                    <InfoTip
+                      label="Bulk Mode guide"
+                      triggerClassName="size-6 text-xs"
+                      className="w-80 p-4 space-y-2.5"
                     >
-                      <button
-                        type="button"
-                        onClick={() => setShowBulkGuide((prev) => !prev)}
-                        aria-label="Bulk Mode guide"
-                        className="size-6 rounded-full border border-muted-foreground/50 text-xs font-bold text-muted-foreground hover:text-foreground hover:border-foreground flex items-center justify-center transition-colors cursor-pointer"
-                      >
-                        ?
-                      </button>
-
-                      {showBulkGuide && (
-                        <div className="absolute right-0 top-8 z-50 w-80 rounded-lg border bg-popover p-4 text-popover-foreground shadow-xl space-y-2.5 text-xs leading-relaxed">
-                          <p className="text-sm font-bold tracking-wide text-white">
-                            BULK MODE
-                          </p>
-                          <p className="text-muted-foreground">
-                            Allows you to buy items in multiple accounts.
-                          </p>
-                          <p className="text-muted-foreground">
-                            The order of the purchases would be the order you
-                            added items in your cart.
-                          </p>
-                          <p className="text-muted-foreground">
-                            If an account runs out of gold or X-Ray tickets,
-                            the launcher would skip it and would not try to
-                            buy more items from the list.
-                          </p>
-                          <p className="font-semibold text-white">
-                            Be sure you select your Items in the correct order.
-                          </p>
-                        </div>
-                      )}
-                    </div>
+                      <p className="text-sm font-bold tracking-wide text-white">
+                        BULK MODE
+                      </p>
+                      <p className="text-muted-foreground">
+                        Allows you to buy items in multiple accounts.
+                      </p>
+                      <p className="text-muted-foreground">
+                        The order of the purchases would be the order you
+                        added items in your cart.
+                      </p>
+                      <p className="text-muted-foreground">
+                        If an account runs out of gold or X-Ray tickets, the
+                        launcher would skip it and would not try to buy more
+                        items from the list.
+                      </p>
+                      <p className="font-semibold text-white">
+                        Be sure you select your Items in the correct order.
+                      </p>
+                    </InfoTip>
                   </div>
 
                   <Button

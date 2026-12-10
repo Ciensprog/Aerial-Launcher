@@ -10,6 +10,7 @@ import { AutomationStatusType } from '../../../config/constants/automation'
 
 import { HomeBreadcrumb } from '../../../components/navigations/breadcrumb/home'
 import { Combobox } from '../../../components/ui/extended/combobox'
+import { InfoTip } from '../../../components/ui/extended/info-tip'
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -313,36 +314,29 @@ export function Content() {
 
               <div className="border-t pt-4">
                 <div className="flex items-center gap-1.5 mb-2">
-                  <span className="relative inline-flex group">
-                    <button
-                      type="button"
-                      aria-label="Helper account information"
-                      title="The Helper account pulls your accounts out of finished missions: when playing solo, and the party leader after kicking everyone else. It is also used by Leave Mission in the Party section. Without a Helper, the other party members are still kicked, but the leader and solo players stay in the mission. NOTE: use a new account as Helper; it stays connected while the launcher is open."
-                      className="inline-flex items-center justify-center size-4 rounded-full border border-muted-foreground/50 text-[10px] font-semibold text-muted-foreground hover:text-foreground hover:border-foreground transition-colors"
-                    >
-                      ?
-                    </button>
-                    <span
-                      role="tooltip"
-                      className="pointer-events-none opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity absolute left-1/2 -translate-x-1/2 bottom-full mb-2 w-64 rounded-md border bg-popover px-2.5 py-2 text-[11px] leading-snug text-popover-foreground shadow-md z-50"
-                    >
-                      <span>
-                        The Helper account pulls your accounts out of
-                        finished missions: when playing solo, and the party
-                        leader after kicking everyone else. It is also used
-                        by Leave Mission in the Party section.
-                      </span>
-                      <span className="mt-1.5 block">
-                        Without a Helper, the other party members are still
-                        kicked, but the leader and solo players stay in the
-                        mission.
-                      </span>
-                      <span className="mt-1.5 block font-medium text-amber-500">
-                        NOTE: use a new account as Helper. It stays connected
-                        while the launcher is open.
-                      </span>
+                  <InfoTip
+                    label="Helper account information"
+                    side="top"
+                    align="start"
+                    triggerClassName="size-4 text-[10px] font-semibold"
+                    className="w-64 px-2.5 py-2 text-[11px] leading-snug"
+                  >
+                    <span>
+                      The Helper account pulls your accounts out of finished
+                      missions: when playing solo, and the party leader after
+                      kicking everyone else. It is also used by Leave Mission
+                      in the Party section.
                     </span>
-                  </span>
+                    <span className="mt-1.5 block">
+                      Without a Helper, the other party members are still
+                      kicked, but the leader and solo players stay in the
+                      mission.
+                    </span>
+                    <span className="mt-1.5 block font-medium text-amber-500">
+                      NOTE: use a new account as Helper. It stays connected
+                      while the launcher is open.
+                    </span>
+                  </InfoTip>
                 </div>
                 <div className="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
                   <div className="flex-1 min-w-0">
