@@ -27,6 +27,7 @@ import { BulkTags, getBulkTags } from '../../../config/constants/tags'
 import { useGetAccounts } from '../../../hooks/accounts'
 import { useGetGroups } from '../../../hooks/groups'
 import { useGetTags } from '../../../hooks/tags'
+import { InfoTip } from '../../../components/ui/extended/info-tip'
 import { cn, parseCustomDisplayName } from '../../../lib/utils'
 import type {
   BulkAccountLlamaSummary,
@@ -293,52 +294,17 @@ function SettingInfoTooltip({
   title: string
   lines: string[]
 }) {
-  const [open, setOpen] = useState(false)
-  const containerRef = useRef<HTMLDivElement | null>(null)
-
-  useEffect(() => {
-    if (!open) return
-    const handleOutside = (e: MouseEvent) => {
-      if (
-        containerRef.current &&
-        !containerRef.current.contains(e.target as Node)
-      ) {
-        setOpen(false)
-      }
-    }
-    document.addEventListener('mousedown', handleOutside)
-    return () => document.removeEventListener('mousedown', handleOutside)
-  }, [open])
-
   return (
-    <div
-      ref={containerRef}
-      className="relative"
-      onMouseEnter={() => setOpen(true)}
-      onMouseLeave={() => setOpen(false)}
-    >
-      <button
-        type="button"
-        onClick={() => setOpen((prev) => !prev)}
-        aria-label={`${title} info`}
-        className="size-5 rounded-full border border-muted-foreground/50 text-[11px] font-bold text-muted-foreground hover:text-foreground hover:border-foreground flex items-center justify-center transition-colors cursor-pointer"
-      >
-        ?
-      </button>
-
-      {open && (
-        <div className="absolute right-0 top-7 z-50 w-72 rounded-lg border bg-popover p-3.5 text-popover-foreground shadow-xl space-y-2 text-xs leading-relaxed">
-          <p className="text-xs font-bold tracking-wide text-white uppercase">
-            {title}
-          </p>
-          {lines.map((line, idx) => (
-            <p key={idx} className="text-muted-foreground">
-              {line}
-            </p>
-          ))}
-        </div>
-      )}
-    </div>
+    <InfoTip label={`${title} info`} className="space-y-2">
+      <p className="text-xs font-bold tracking-wide text-white uppercase">
+        {title}
+      </p>
+      {lines.map((line, idx) => (
+        <p key={idx} className="text-muted-foreground">
+          {line}
+        </p>
+      ))}
+    </InfoTip>
   )
 }
 
