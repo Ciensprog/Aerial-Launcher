@@ -53,6 +53,12 @@ export function InfoTip({
           aria-label={label}
           onMouseEnter={show}
           onMouseLeave={hideSoon}
+          onClick={(event) => {
+            // Hover already opened it: a click should keep it open, not
+            // toggle it closed. Clicking outside still closes it.
+            event.preventDefault()
+            show()
+          }}
           className={cn(
             'inline-flex items-center justify-center shrink-0 size-5 rounded-full border border-muted-foreground/50 text-[11px] font-bold text-muted-foreground hover:text-foreground hover:border-foreground transition-colors cursor-pointer',
             triggerClassName
