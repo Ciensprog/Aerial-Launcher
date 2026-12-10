@@ -16,6 +16,7 @@ export enum ElectronAPIEventKeys {
   AppLanguageUpdate = 'settings:language:update',
 
   SettingsDetectPath = 'settings:detect:path',
+  
 
   RequestSettings = 'request:settings',
   OnLoadSettings = 'on:load:settings',
@@ -124,6 +125,11 @@ export enum ElectronAPIEventKeys {
   DailyQuestsNotification = 'daily-quests:notification',
   DailyQuestReroll = 'daily-quests:reroll',
   DailyQuestRerollNotification = 'daily-quests:reroll:notification',
+  DailyQuestsClaim = 'daily-quests:claim',
+  DailyQuestsClaimNotification = 'daily-quests:claim:notification',
+  DailyQuestsAutomationLoad = 'daily-quests:automation:load',
+  DailyQuestsAutomationLoadResponse = 'daily-quests:automation:load:response',
+  DailyQuestsAutomationUpdate = 'daily-quests:automation:update',
 
   SetHombaseName = 'homebase-name:set',
   HomebaseNameNotification = 'homebase-name:notification',
@@ -154,6 +160,7 @@ export enum ElectronAPIEventKeys {
   PartyKickActionGlobalNotification = 'party:kick:global:notification',
   PartyLeaveAction = 'party:leave',
   PartyLeaveActionNotification = 'party:leave:notification',
+  PartyLeaveMissionActionNotification = 'party:leave-mission:notification',
 
   ClaimRewardsClientNotification = 'claim-rewards:client:notification',
   ClaimRewardsClientGlobalSyncNotification = 'claim-rewards:client:global:sync:notification',
@@ -167,6 +174,12 @@ export enum ElectronAPIEventKeys {
   PartyInviteActionNotification = 'party:invite:notification',
   PartyRemoveFriendAction = 'party:friend:remove',
   PartyRemoveFriendActionNotification = 'party:friend:remove:notification',
+  PartyUpdateFriendAction = 'party:friend:update',
+  PartyUpdateFriendActionNotification = 'party:friend:update:notification',
+  PartyLoadInviteTags = 'party:invite-tags:load',
+  PartyLoadInviteTagsNotification = 'party:invite-tags:load:notification',
+  PartyUpdateInviteTags = 'party:invite-tags:update',
+  PartyOpenInviteTagsFile = 'party:invite-tags:open-file',
 
   /**
    * Advanced Mode
@@ -262,6 +275,21 @@ export enum ElectronAPIEventKeys {
   VBucksInformationResponseData = 'vbucks-information:response:data',
 
   /**
+   * Friends Management
+   */
+
+  GetFriendsSummary = 'friends:summary:request',
+  GetFriendsSummaryResponse = 'friends:summary:response',
+  BlockFriends = 'friends:block',
+  BlockFriendsResponse = 'friends:block:response',
+  UnblockFriends = 'friends:unblock',
+  UnblockFriendsResponse = 'friends:unblock:response',
+  AddFriends = 'friends:add',
+  AddFriendsResponse = 'friends:add:response',
+  RemoveFriends = 'friends:remove',
+  RemoveFriendsResponse = 'friends:remove:response',
+
+  /**
    * Redeem Codes
    */
 
@@ -285,4 +313,13 @@ export enum ElectronAPIEventKeys {
   ScheduleResponseAccounts = 'schedule:response:accounts',
 
   ScheduleResponseProviders = 'schedule:response:providers',
+
+  /**
+   * Account Inspector / Helper
+   */
+
+  AccountInspectorInspect = 'account-inspector:inspect',
+  HelperGetStatus = 'helper:get-status',
+  HelperRestart = 'helper:restart',
+  HelperTestSoloExit = 'helper:test-solo-exit',
 }

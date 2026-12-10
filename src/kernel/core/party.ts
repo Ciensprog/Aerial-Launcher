@@ -1,14 +1,12 @@
 import type { PartyData } from '../../types/services/party'
-import type {
-  AccountBasicInfo,
-  AccountData,
-  AccountDataList,
-} from '../../types/accounts'
-import type { FriendRecord } from '../../types/friends'
+import type { AccountData, AccountDataList } from '../../types/accounts'
+import type { FriendRecord, InviteTagsRecord } from '../../types/friends'
 import type {
   AddNewFriendNotification,
   InviteNotification,
 } from '../../types/party'
+
+import { shell } from 'electron'
 
 import { PartyRole } from '../../config/constants/fortnite/party'
 import { ElectronAPIEventKeys } from '../../config/constants/main-process'
@@ -17,22 +15,41 @@ import { MainWindow } from '../startup/windows/main'
 import { AccountsManager } from '../startup/accounts'
 import { Automation } from '../startup/automation'
 import { DataDirectory } from '../startup/data-directory'
-import { MCPStorageTransfer } from './mcp/storage-transfer'
+import { HelperManager } from '../startup/helper'
 import { Authentication } from './authentication'
 import { ClaimRewards } from './claim-rewards'
+import { EpicParty, rememberBuildId } from './epic-party'
 import { LookupManager } from './lookup'
 
 import { addFriend, getFriend } from '../../services/endpoints/friends'
 import {
-  removeInvite,
   fetchParty,
   invite,
   kick,
+  removeInvite,
+  removePing,
+  sendPing,
 } from '../../services/endpoints/party'
 
 import { localeCompareForSorting } from '../../lib/utils'
 
+const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+/**
+ * Short pause between kicking the members and the leader's own exit, so the
+ * members' clients process their kick while the leader is still the lead.
+ */
+const LEADER_EXIT_DELAY_MS = 750
+
+/**
+ * How long a party handled by Auto-Kick stays "taken": long enough to cover
+ * the other accounts' polls and their exits through the helper queue.
+ */
+const KICK_DEDUPE_WINDOW_MS = 120_000
+
 export class Party {
+  private static _kickHandledUntil = new Map<string, number>()
+
   static async kickPartyMembers(
     selectedAccount: AccountData,
     accounts: AccountDataList,
@@ -40,7 +57,13 @@ export class Party {
     config?: Partial<{
       force: boolean
       useGlobalNotification: boolean
-    }>
+      /**
+       * Auto-Kick: several registered accounts in the same mission detect
+       * the end at the same time and all call this. Only the first call
+       * per party does the work; the rest are skipped.
+       */
+      dedupe: boolean
+    }>,
   ) {
     const kickNotification = config?.useGlobalNotification
       ? ElectronAPIEventKeys.PartyKickActionGlobalNotification
@@ -52,7 +75,6 @@ export class Party {
 
       if (!accessToken) {
         MainWindow.instance.webContents.send(kickNotification, 0)
-
         return
       }
 
@@ -60,39 +82,51 @@ export class Party {
         accessToken,
         accountId: selectedAccount.accountId,
       })
-      const party = result.data.current[0]
+      const party = result.data.current?.[0]
 
       if (party) {
         const members = party.members
-
         const memberListId = members.map(({ account_id }) => account_id)
-        // const accountListId = accounts.map(({ accountId }) => accountId)
+
+        rememberBuildId(party)
+
+        if (config?.dedupe) {
+          const now = Date.now()
+          const alreadyHandled = [selectedAccount.accountId, ...memberListId]
+            .some((accountId) => (Party._kickHandledUntil.get(accountId) ?? 0) > now)
+
+          if (alreadyHandled) {
+            console.log(
+              `[Party][Kick] ${selectedAccount.displayName}: party already being handled by another Auto-Kick account; skipping.`,
+            )
+            return
+          }
+
+          // Check-and-mark happens in the same tick (no await in between),
+          // so two accounts of the same party can never both pass
+          const until = now + KICK_DEDUPE_WINDOW_MS
+
+          for (const accountId of [selectedAccount.accountId, ...memberListId]) {
+            Party._kickHandledUntil.set(accountId, until)
+          }
+        }
 
         const filteredMyAccountsInParty = accounts.filter((account) =>
-          memberListId.includes(account.accountId)
+          memberListId.includes(account.accountId),
         )
         const filteredMyAccountIdsInParty = filteredMyAccountsInParty.map(
-          ({ accountId }) => accountId
+          ({ accountId }) => accountId,
         )
 
         const filteredMyAccounts = members.filter((member) =>
-          filteredMyAccountIdsInParty.includes(member.account_id)
+          filteredMyAccountIdsInParty.includes(member.account_id),
         )
         const leader = filteredMyAccounts.find(
-          (member) => member.role === PartyRole.CAPTAIN
+          (member) => member.role === PartyRole.CAPTAIN,
         )
 
         let total = 0
 
-        const membersWithAutoKick = memberListId.filter((accountId) => {
-          const automationAccount = Automation.getAccountById(accountId)
-
-          if (automationAccount) {
-            return automationAccount.actions.kick
-          }
-
-          return false
-        })
         const membersWithAutoClaim = memberListId.filter((accountId) => {
           const automationAccount = Automation.getAccountById(accountId)
 
@@ -104,89 +138,106 @@ export class Party {
         })
 
         if (leader) {
-          /**
-           * As leader, kick out all members
-           */
-
           const accountLeader = filteredMyAccountsInParty.find(
-            ({ accountId }) => accountId === leader.account_id
+            ({ accountId }) => accountId === leader.account_id,
           )!
-          const _members = config?.force
-            ? members.filter(
-                (member) => member.account_id !== leader.account_id
-              )
-            : members.filter(
-                (member) =>
-                  member.account_id !== selectedAccount.accountId &&
-                  !membersWithAutoKick.includes(member.account_id)
-              )
-          const newAccountLeader = config?.force
-            ? accountLeader
-            : selectedAccount
-
-          const kickStatuses = await Promise.allSettled(
-            _members.map(({ account_id }) =>
-              Party.kickMember({
-                party,
-                account: accountLeader,
-                accountIdToKick: account_id,
-              })
-            )
+          const membersToKick = members.filter(
+            (member) => member.account_id !== leader.account_id,
           )
 
-          kickStatuses.forEach((item) => {
-            if (item.status === 'fulfilled' && item.value === true) {
-              total += 1
-            }
-          })
-
-          try {
-            /**
-             * Leader
-             */
-
-            const kickStatus = await Party.kickMember({
+          if (membersToKick.length === 0) {
+            const soloKicked = await HelperManager.kickSolo(
+              accountLeader,
               party,
-              account: newAccountLeader,
-              accountIdToKick: newAccountLeader.accountId,
-            })
-
-            if (kickStatus) {
+            )
+            if (soloKicked) {
               total += 1
             }
+          } else {
+            const leaderToken =
+              accountLeader.accountId === selectedAccount.accountId
+                ? accessToken
+                : await Authentication.verifyAccessToken(accountLeader)
 
-            // eslint-disable-next-line @typescript-eslint/no-unused-vars
-          } catch (error) {
-            //
-          }
-        } else {
-          /**
-           * Leave the party for each account within
-           */
-
-          const filteredMyAccountsInPartyToKick = config?.force
-            ? filteredMyAccountsInParty
-            : filteredMyAccountsInParty.filter(
-                (account) =>
-                  selectedAccount.accountId === account.accountId ||
-                  !membersWithAutoKick.includes(account.accountId)
+            if (leaderToken) {
+              // Phase 1: kick every other member (legacy, in parallel)
+              const kickStatuses = await Promise.allSettled(
+                membersToKick.map(({ account_id }) =>
+                  Party.kickMemberLegacy({
+                    accessToken: leaderToken,
+                    partyId: party.id,
+                    accountIdToKick: account_id,
+                    actorDisplayName: accountLeader.displayName,
+                  }),
+                ),
               )
 
-          const kickStatuses = await Promise.allSettled(
-            filteredMyAccountsInPartyToKick.map((account) =>
-              Party.kickMember({
-                account,
-                party,
-                accountIdToKick: account.accountId,
+              kickStatuses.forEach((item) => {
+                if (item.status === 'fulfilled' && item.value === true) {
+                  total += 1
+                }
               })
-            )
-          )
 
-          kickStatuses.forEach((item) => {
-            if (item.status === 'fulfilled' && item.value === true) {
+              // Phase 2: the leader leaves the mission the same way as a
+              // solo player (force-join into the helper party, then kicked).
+              // Leaving its own party is not enough to exit the mission and
+              // was the slow part.
+              await delay(LEADER_EXIT_DELAY_MS)
+
+              const leaderExited = await HelperManager.kickSolo(
+                accountLeader,
+                party,
+              )
+
+              if (leaderExited) {
+                total += 1
+              } else {
+                // Fallback (no helper / helper failed): old behaviour
+                const leaderLegacyKicked = await Party.kickMemberLegacy({
+                  accessToken: leaderToken,
+                  partyId: party.id,
+                  accountIdToKick: accountLeader.accountId,
+                  actorDisplayName: accountLeader.displayName,
+                })
+
+                if (leaderLegacyKicked) {
+                  total += 1
+                }
+
+                await delay(1_500)
+
+                await EpicParty.leaveOrKick({
+                  account: accountLeader,
+                  legacyAccessToken: leaderToken,
+                  party,
+                  targetAccountId: accountLeader.accountId,
+                }).catch(() => false)
+              }
+            }
+          }
+        } else if (filteredMyAccountsInParty.length > 0) {
+          // The leader is not one of our accounts, so nobody can kick the
+          // party. Each of our accounts leaves the mission on its own via
+          // the helper (queued, one after another). From Auto-Kick only the
+          // accounts with Auto-Kick on are pulled out; the button pulls the
+          // selected account only.
+          const accountsToExit = config?.dedupe
+            ? filteredMyAccountsInParty.filter(
+                ({ accountId }) =>
+                  accountId === selectedAccount.accountId ||
+                  Automation.getAccountById(accountId)?.actions.kick,
+              )
+            : filteredMyAccountsInParty.filter(
+                ({ accountId }) => accountId === selectedAccount.accountId,
+              )
+
+          for (const account of accountsToExit) {
+            const exited = await HelperManager.kickSolo(account, party)
+
+            if (exited) {
               total += 1
             }
-          })
+          }
         }
 
         if (claimState) {
@@ -195,7 +246,7 @@ export class Party {
             : filteredMyAccountsInParty.filter(
                 (account) =>
                   selectedAccount.accountId === account.accountId ||
-                  !membersWithAutoClaim.includes(account.accountId)
+                  !membersWithAutoClaim.includes(account.accountId),
               )
 
           ClaimRewards.core(filteredMyAccountsInPartyToClaimRewards).then(
@@ -205,10 +256,10 @@ export class Party {
                   config?.useGlobalNotification
                     ? ElectronAPIEventKeys.ClaimRewardsClientGlobalSyncNotification
                     : ElectronAPIEventKeys.ClaimRewardsClientNotification,
-                  response
+                  response,
                 )
               }
-            }
+            },
           )
         }
 
@@ -216,10 +267,12 @@ export class Party {
 
         return
       }
-
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    } catch (error) {
-      //
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    } catch (error: any) {
+      console.error(
+        `[Party][Kick] Unexpected error for ${selectedAccount.displayName}:`,
+        error?.response?.data ?? error?.message ?? error,
+      )
     }
 
     MainWindow.instance.webContents.send(kickNotification, 0)
@@ -228,20 +281,10 @@ export class Party {
   static async leaveParty(
     selectedAccounts: AccountDataList,
     _accounts: AccountDataList,
-    claimState: boolean
+    claimState: boolean,
+    requestInvite = false,
   ) {
     let total = 0
-
-    const tmpParties: Record<
-      string,
-      {
-        party: PartyData
-        members: Array<string>
-      }
-    > = {}
-    const selectedAccountsIds = selectedAccounts.map(
-      ({ accountId }) => accountId
-    )
 
     for (const account of selectedAccounts) {
       try {
@@ -251,106 +294,61 @@ export class Party {
           continue
         }
 
-        const fetchAndSaveNewPartyInCache = async () => {
-          const result = await fetchParty({
-            accessToken,
-            accountId: account.accountId,
-          })
+        const result = await fetchParty({
+          accessToken,
+          accountId: account.accountId,
+        })
+        const party = result.data.current?.[0]
 
-          const party = result.data.current[0]
-
-          if (party) {
-            tmpParties[party.id] = {
-              party,
-              members: party.members
-                .filter(({ account_id }) =>
-                  selectedAccountsIds.includes(account_id)
-                )
-                .map(({ account_id }) => account_id),
-            }
-          }
+        if (!party) {
+          continue
         }
 
-        if (Object.keys(tmpParties).length > 0) {
-          // Get it from cache
+        if (requestInvite) {
+          const soloKicked = await HelperManager.kickSolo(account, party)
 
-          const findParty = Object.entries(tmpParties).find(
-            ([, tmpParty]) => tmpParty.members.includes(account.accountId)
-          )
-
-          if (!findParty) {
-            await fetchAndSaveNewPartyInCache()
+          if (soloKicked) {
+            total += 1
           }
         } else {
-          // Save new party in cache
-
-          await fetchAndSaveNewPartyInCache()
-        }
-
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      } catch (error) {
-        //
-      }
-    }
-
-    const parsedAccounts = Object.values(tmpParties).reduce(
-      (accumulator, current) => {
-        const tmpValues = [...accumulator]
-
-        current.members.forEach((memberId) => {
-          const currentAccount = selectedAccounts.find(
-            ({ accountId }) => memberId === accountId
+          const leftDirectly = await Party.kickMember(
+            {
+              account,
+              party,
+              accountIdToKick: account.accountId,
+            },
+            true,
           )
 
-          if (currentAccount) {
-            tmpValues.push({
-              account: currentAccount,
-              party: current.party,
-            })
+          if (leftDirectly) {
+            total += 1
           }
-        })
-
-        return tmpValues
-      },
-      [] as Array<{
-        account: AccountBasicInfo
-        party: PartyData
-      }>
-    )
-
-    const kickStatuses = await Promise.allSettled(
-      parsedAccounts.map(async ({ account, party }) => {
-        return await Party.kickMember(
-          {
-            account,
-            party,
-            accountIdToKick: account.accountId,
-          },
-          true
+        }
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      } catch (error: any) {
+        console.error(
+          `[Party][Leave] Failed for ${account.displayName}:`,
+          error?.response?.data ?? error?.message ?? error,
         )
-      })
-    )
-
-    kickStatuses.forEach((item) => {
-      if (item.status === 'fulfilled' && item.value === true) {
-        total += 1
       }
-    })
+    }
 
     if (claimState) {
       ClaimRewards.core(selectedAccounts).then((response) => {
         if (response) {
           MainWindow.instance.webContents.send(
             ElectronAPIEventKeys.ClaimRewardsClientNotification,
-            response
+            response,
           )
         }
       })
     }
 
     MainWindow.instance.webContents.send(
-      ElectronAPIEventKeys.PartyLeaveActionNotification,
-      total
+      requestInvite
+        ? ElectronAPIEventKeys.PartyLeaveMissionActionNotification
+        : ElectronAPIEventKeys.PartyLeaveActionNotification,
+      total,
     )
   }
 
@@ -359,7 +357,7 @@ export class Party {
       const fileJson = await DataDirectory.getFriendsFile()
       const orderedData = Object.entries(fileJson.friends)
         .toSorted(([, itemA], [, itemB]) =>
-          localeCompareForSorting(itemA.displayName, itemB.displayName)
+          localeCompareForSorting(itemA.displayName, itemB.displayName),
         )
         .reduce((accumulator, [accountId, data]) => {
           accumulator[accountId] = data
@@ -369,7 +367,7 @@ export class Party {
 
       MainWindow.instance.webContents.send(
         ElectronAPIEventKeys.PartyLoadFriendsNotification,
-        orderedData
+        orderedData,
       )
 
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -379,8 +377,9 @@ export class Party {
   }
 
   static async addNewFriend(account: AccountData, displayName: string) {
+    const cleanDisplayName = displayName.trim()
     const defaultResponse: AddNewFriendNotification = {
-      displayName,
+      displayName: cleanDisplayName || displayName,
       data: null,
       errorMessage: null,
       success: false,
@@ -388,60 +387,109 @@ export class Party {
     const sendResponse = () => {
       MainWindow.instance.webContents.send(
         ElectronAPIEventKeys.PartyAddNewFriendActionNotification,
-        defaultResponse
+        defaultResponse,
       )
     }
 
+    if (!cleanDisplayName) {
+      sendResponse()
+      return
+    }
+
     try {
-      const response = await LookupManager.searchUserByDisplayName({
-        account,
-        displayName,
-      })
+      // 1) Resolve immediately if the account is already registered in the launcher
+      const normalizedQuery = cleanDisplayName.toLowerCase()
+      const matchedRegistered = [
+        ...AccountsManager.getAccounts().values(),
+      ].find(
+        (acc) =>
+          acc.displayName.trim().toLowerCase() === normalizedQuery ||
+          acc.accountId.trim().toLowerCase() === normalizedQuery ||
+          (acc.customDisplayName?.trim().toLowerCase() ?? '') ===
+            normalizedQuery,
+      )
 
-      if (response.success) {
-        const fileJson = await DataDirectory.getFriendsFile()
-        const newData: FriendRecord = {
-          ...fileJson.friends,
-          [response.data.id]: {
-            accountId: response.data.id,
-            displayName: response.data.displayName,
-            invitations: 0,
-          },
-        }
-        const orderedData = Object.entries(newData)
-          .toSorted(([, itemA], [, itemB]) =>
-            localeCompareForSorting(itemA.displayName, itemB.displayName)
+      let resolvedId: string | null = matchedRegistered?.accountId ?? null
+      let resolvedDisplayName: string | null =
+        matchedRegistered?.displayName ?? null
+
+      // 2) Otherwise look up via Epic account lookup service
+      if (!resolvedId || !resolvedDisplayName) {
+        const response = await LookupManager.searchUserByDisplayName({
+          account,
+          displayName: cleanDisplayName,
+        })
+
+        if (response.success) {
+          resolvedId = response.data.id
+          resolvedDisplayName =
+            response.data.displayName ??
+            response.data.externalAuths?.xbl?.externalDisplayName ??
+            response.data.externalAuths?.psn?.externalDisplayName ??
+            null
+        } else {
+          console.warn(
+            `[Party][AddNewFriend] Lookup failed for "${cleanDisplayName}":`,
+            response,
           )
-          .reduce((accumulator, [accountId, data]) => {
-            accumulator[accountId] = data
-
-            return accumulator
-          }, {} as FriendRecord)
-
-        await DataDirectory.updateFriendsFile(orderedData)
-        await Party.loadFriends()
-
-        MainWindow.instance.webContents.send(
-          ElectronAPIEventKeys.PartyAddNewFriendActionNotification,
-          {
-            data: {
-              accountId: response.data.id,
-              displayName: response.data.displayName,
-            },
-            displayName: response.data.displayName,
-            errorMessage: null,
-            success: true,
-          } as AddNewFriendNotification
-        )
-
-        return
-      } else {
-        defaultResponse.errorMessage = response.errorMessage
+          defaultResponse.errorMessage = response.errorMessage ?? null
+          sendResponse()
+          return
+        }
       }
 
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    } catch (error) {
-      //
+      if (!resolvedDisplayName) {
+        // Console-only accounts have no Epic display name
+        resolvedDisplayName = resolvedId
+      }
+
+      const fileJson = await DataDirectory.getFriendsFile()
+      const existing = fileJson.friends[resolvedId]
+      const newData: FriendRecord = {
+        ...fileJson.friends,
+        [resolvedId]: {
+          accountId: resolvedId,
+          displayName: resolvedDisplayName,
+          nickname: existing?.nickname ?? '',
+          tags: existing?.tags ?? [],
+          invitations: existing?.invitations ?? 0,
+        },
+      }
+      const orderedData = Object.entries(newData)
+        .toSorted(([, itemA], [, itemB]) =>
+          localeCompareForSorting(itemA.displayName, itemB.displayName),
+        )
+        .reduce((accumulator, [accountId, data]) => {
+          accumulator[accountId] = data
+
+          return accumulator
+        }, {} as FriendRecord)
+
+      await DataDirectory.updateFriendsFile(orderedData)
+      await Party.loadFriends()
+
+      MainWindow.instance.webContents.send(
+        ElectronAPIEventKeys.PartyAddNewFriendActionNotification,
+        {
+          data: {
+            accountId: resolvedId,
+            displayName: resolvedDisplayName,
+          },
+          displayName: resolvedDisplayName,
+          errorMessage: null,
+          success: true,
+        } as AddNewFriendNotification,
+      )
+
+      return
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    } catch (error: any) {
+      console.error(
+        `[Party][AddNewFriend] Unexpected error adding "${cleanDisplayName}":`,
+        error?.response?.data ?? error?.message ?? error,
+      )
+      defaultResponse.errorMessage =
+        error?.response?.data?.errorMessage ?? error?.message ?? null
     }
 
     sendResponse()
@@ -456,7 +504,7 @@ export class Party {
       if (!accessToken) {
         MainWindow.instance.webContents.send(
           ElectronAPIEventKeys.PartyInviteActionNotification,
-          defaultResponse
+          defaultResponse,
         )
 
         return
@@ -466,98 +514,156 @@ export class Party {
         accessToken,
         accountId: account.accountId,
       })
-      const party = partyResponse.data.current[0]
+      const party = partyResponse.data.current?.[0]
+      const isOpenParty = party?.config?.joinability === 'OPEN'
 
       if (party) {
+        const buildId = party.meta?.['urn:epic:cfg:build-id_s'] ?? '1:3:'
+
         const response = await Promise.allSettled(
           accountIds.map(async (accountId) => {
             try {
-              // const accessToken = await Authentication.verifyAccessToken(
-              //   account,
-              // )
-
-              // if (!accessToken) {
-              //   return null
-              // }
-
               await getFriend({
                 accessToken,
                 accountId: account.accountId,
                 friendId: accountId,
               })
 
-              try {
-                await invite({
-                  accessToken,
-                  friendAccountId: accountId,
-                  partyId: party.id,
-                })
+              const epicInvited = await EpicParty.invite({
+                account,
+                legacyAccessToken: accessToken,
+                party,
+                friendAccountId: accountId,
+              })
 
+              if (epicInvited) {
                 return {
                   accountId,
                   type: 'invite',
                 } as const
+              }
 
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-              } catch (error: any) {
-                if (
-                  error?.response?.data?.errorCode ===
-                  'errors.com.epicgames.social.party.invite_already_exists'
-                ) {
-                  const accessToken =
-                    await Authentication.verifyAccessToken(account)
+              if (isOpenParty) {
+                try {
+                  await sendPing({
+                    accessToken,
+                    accountId: account.accountId,
+                    friendAccountId: accountId,
+                    buildId,
+                    displayName: account.displayName,
+                  })
 
-                  if (!accessToken) {
-                    return null
+                  return {
+                    accountId,
+                    type: 'invite',
+                  } as const
+                  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                } catch (error: any) {
+                  if (
+                    error?.response?.data?.errorCode ===
+                    'errors.com.epicgames.social.party.ping_already_exists'
+                  ) {
+                    const freshToken =
+                      await Authentication.verifyAccessToken(account)
+
+                    if (!freshToken) {
+                      return null
+                    }
+
+                    await removePing({
+                      accessToken: freshToken,
+                      accountId: account.accountId,
+                      friendAccountId: accountId,
+                    }).catch(() => {})
+
+                    try {
+                      await sendPing({
+                        accessToken: freshToken,
+                        accountId: account.accountId,
+                        friendAccountId: accountId,
+                        buildId,
+                        displayName: account.displayName,
+                      })
+
+                      return {
+                        accountId,
+                        type: 'invite',
+                      } as const
+                      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+                    } catch (retryErr) {
+                      //
+                    }
                   }
+                }
+              } else {
+                try {
+                  await invite({
+                    accessToken,
+                    friendAccountId: accountId,
+                    partyId: party.id,
+                    buildId,
+                    displayName: account.displayName,
+                  })
 
-                  try {
+                  return {
+                    accountId,
+                    type: 'invite',
+                  } as const
+                  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                } catch (error: any) {
+                  if (
+                    error?.response?.data?.errorCode ===
+                    'errors.com.epicgames.social.party.invite_already_exists'
+                  ) {
+                    const freshToken =
+                      await Authentication.verifyAccessToken(account)
+
+                    if (!freshToken) {
+                      return null
+                    }
+
                     await removeInvite({
-                      accessToken,
+                      accessToken: freshToken,
                       friendAccountId: accountId,
                       partyId: party.id,
-                    })
+                    }).catch(() => {})
 
-                    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-                  } catch (error) {
-                    //
-                  }
+                    try {
+                      await invite({
+                        accessToken: freshToken,
+                        friendAccountId: accountId,
+                        partyId: party.id,
+                        buildId,
+                        displayName: account.displayName,
+                      })
 
-                  try {
-                    await invite({
-                      accessToken,
-                      friendAccountId: accountId,
-                      partyId: party.id,
-                    })
-
-                    return {
-                      accountId,
-                      type: 'invite',
-                    } as const
-
-                    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-                  } catch (error) {
-                    //
+                      return {
+                        accountId,
+                        type: 'invite',
+                      } as const
+                      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+                    } catch (retryErr) {
+                      //
+                    }
                   }
                 }
               }
-
               // eslint-disable-next-line @typescript-eslint/no-explicit-any
             } catch (error: any) {
               if (
-                error?.response?.data.errorCode ===
+                error?.response?.data?.errorCode ===
                 'errors.com.epicgames.friends.friendship_not_found'
               ) {
-                const accessToken =
+                const freshToken =
                   await Authentication.verifyAccessToken(account)
 
-                if (!accessToken) {
+                if (!freshToken) {
                   return null
                 }
 
                 try {
                   await addFriend({
-                    accessToken,
+                    accessToken: freshToken,
                     accountId: account.accountId,
                     friendId: accountId,
                   })
@@ -566,16 +672,15 @@ export class Party {
                     accountId,
                     type: 'friend-request',
                   } as const
-
                   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-                } catch (error) {
+                } catch (addErr) {
                   //
                 }
               }
             }
 
             return null
-          })
+          }),
         )
 
         const accountIdsToIncrease: Array<string> = []
@@ -603,16 +708,81 @@ export class Party {
           await Party.loadFriends()
         }
       }
-
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    } catch (error) {
-      //
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    } catch (error: any) {
+      console.error(
+        `[Party][Invite] Unexpected error for ${account.displayName}:`,
+        error?.response?.data ?? error?.message ?? error,
+      )
     }
 
     MainWindow.instance.webContents.send(
       ElectronAPIEventKeys.PartyInviteActionNotification,
-      defaultResponse
+      defaultResponse,
     )
+  }
+
+  static async loadInviteTags() {
+    try {
+      const { inviteTags } = await DataDirectory.getInviteTagsFile()
+      const orderedData = Object.entries(inviteTags)
+        .toSorted(([tagA], [tagB]) => localeCompareForSorting(tagA, tagB))
+        .reduce((accumulator, [tagName, entry]) => {
+          accumulator[tagName] = {
+            color: entry.color ?? null,
+            members: entry.members ?? [],
+          }
+
+          return accumulator
+        }, {} as InviteTagsRecord)
+
+      MainWindow.instance.webContents.send(
+        ElectronAPIEventKeys.PartyLoadInviteTagsNotification,
+        orderedData,
+      )
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    } catch (error) {
+      //
+    }
+  }
+
+  static async updateInviteTags(tags: InviteTagsRecord) {
+    try {
+      const cleaned = Object.entries(tags)
+        .map(([rawName, entry]) => [rawName.trim(), entry] as const)
+        .filter(([tagName]) => tagName.length > 0)
+        .toSorted(([tagA], [tagB]) => localeCompareForSorting(tagA, tagB))
+        .reduce((accumulator, [tagName, entry]) => {
+          accumulator[tagName] = {
+            color: entry?.color?.trim() ? entry.color.trim() : null,
+            members: [
+              ...new Set(
+                (entry?.members ?? [])
+                  .map((member) => member.trim())
+                  .filter(Boolean),
+              ),
+            ],
+          }
+
+          return accumulator
+        }, {} as InviteTagsRecord)
+
+      await DataDirectory.updateInviteTagsFile(cleaned)
+      await Party.loadInviteTags()
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    } catch (error) {
+      //
+    }
+  }
+
+  static async openInviteTagsFile() {
+    try {
+      await DataDirectory.getInviteTagsFile()
+      await shell.openPath(DataDirectory.inviteTagsFilePath)
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    } catch (error) {
+      //
+    }
   }
 
   static async removeFriend(data: {
@@ -623,6 +793,7 @@ export class Party {
 
     try {
       const fileJson = await DataDirectory.getFriendsFile()
+      const removed = fileJson.friends[data.accountId]
       const newList = Object.entries(fileJson.friends).reduce(
         (accumulator, [accountId, current]) => {
           if (data.accountId !== accountId) {
@@ -631,11 +802,44 @@ export class Party {
 
           return accumulator
         },
-        {} as FriendRecord
+        {} as FriendRecord,
       )
 
       await DataDirectory.updateFriendsFile(newList)
       await Party.loadFriends()
+
+      // Remove deleted friend from independent invite-tags.json as well
+      const { inviteTags } = await DataDirectory.getInviteTagsFile()
+      const keysToRemove = new Set(
+        [
+          data.accountId,
+          data.displayName,
+          removed?.displayName,
+          removed?.nickname,
+        ]
+          .filter(Boolean)
+          .map((item) => item!.trim().toLowerCase()),
+      )
+
+      let tagsChanged = false
+      const nextTags: InviteTagsRecord = {}
+
+      Object.entries(inviteTags).forEach(([tagName, entry]) => {
+        const filteredMembers = (entry.members ?? []).filter(
+          (member) => !keysToRemove.has(member.trim().toLowerCase()),
+        )
+        if (filteredMembers.length !== (entry.members ?? []).length) {
+          tagsChanged = true
+        }
+        nextTags[tagName] = {
+          color: entry.color ?? null,
+          members: filteredMembers,
+        }
+      })
+
+      if (tagsChanged) {
+        await Party.updateInviteTags(nextTags)
+      }
 
       status = true
 
@@ -647,74 +851,169 @@ export class Party {
     MainWindow.instance.webContents.send(
       ElectronAPIEventKeys.PartyRemoveFriendActionNotification,
       {
+        accountId: data.accountId,
         status,
         displayName: data.displayName,
-      }
+      },
     )
+  }
+
+  static async updateFriend(data: {
+    accountId: string
+    nickname: string
+    tags: Array<string>
+  }) {
+    let status = false
+    let displayName = ''
+    const cleanNickname = data.nickname.trim()
+    const cleanTags = [
+      ...new Set(data.tags.map((tag) => tag.trim()).filter(Boolean)),
+    ]
+
+    try {
+      const fileJson = await DataDirectory.getFriendsFile()
+      const current = fileJson.friends[data.accountId]
+
+      if (current) {
+        displayName = current.displayName
+        const updated: FriendRecord = {
+          ...fileJson.friends,
+          [data.accountId]: {
+            ...current,
+            nickname: cleanNickname,
+            tags: cleanTags,
+          },
+        }
+
+        await DataDirectory.updateFriendsFile(updated)
+        await Party.loadFriends()
+
+        // Sync membership inside invite-tags.json
+        const { inviteTags } = await DataDirectory.getInviteTagsFile()
+        const nextInviteTags: InviteTagsRecord = {}
+        const identifiers = new Set(
+          [
+            current.accountId,
+            current.displayName,
+            current.nickname,
+            cleanNickname,
+          ]
+            .filter(Boolean)
+            .map((item) => item.trim().toLowerCase()),
+        )
+
+        Object.entries(inviteTags).forEach(([tagName, entry]) => {
+          const remaining = (entry.members ?? []).filter(
+            (member) => !identifiers.has(member.trim().toLowerCase()),
+          )
+          if (cleanTags.includes(tagName)) {
+            remaining.push(current.displayName)
+          }
+          nextInviteTags[tagName] = {
+            color: entry.color ?? null,
+            members: remaining,
+          }
+        })
+
+        cleanTags.forEach((tagName) => {
+          if (!nextInviteTags[tagName]) {
+            nextInviteTags[tagName] = {
+              color: null,
+              members: [current.displayName],
+            }
+          }
+        })
+
+        await Party.updateInviteTags(nextInviteTags)
+
+        status = true
+      }
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    } catch (error) {
+      //
+    }
+
+    MainWindow.instance.webContents.send(
+      ElectronAPIEventKeys.PartyUpdateFriendActionNotification,
+      {
+        accountId: data.accountId,
+        displayName,
+        nickname: cleanNickname,
+        tags: cleanTags,
+        status,
+      },
+    )
+  }
+
+  private static async kickMemberLegacy({
+    accessToken,
+    partyId,
+    accountIdToKick,
+    actorDisplayName,
+  }: {
+    accessToken: string
+    partyId: string
+    accountIdToKick: string
+    actorDisplayName: string
+  }): Promise<boolean> {
+    try {
+      await kick({
+        accessToken,
+        accountId: accountIdToKick,
+        partyId,
+      })
+
+      return true
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    } catch (error: any) {
+      console.error(
+        `[Party][KickMember] Failed for ${actorDisplayName} (target=${accountIdToKick}):`,
+        error?.response?.data ?? error?.message ?? error,
+      )
+      return false
+    }
   }
 
   private static async kickMember(
     {
       account,
-      accountIdToKick,
       party,
+      accountIdToKick,
     }: {
       account: AccountData
-      accountIdToKick: string
       party: PartyData
+      accountIdToKick: string
     },
-    generateNewAccessToken = false
-  ) {
-    const currentAccount = AccountsManager.getAccountById(
-      account.accountId
-    )
-
-    if (!currentAccount) {
-      return false
-    }
-
-    const useNewAccessToken =
-      !currentAccount.accessToken || generateNewAccessToken
-    let newAccessToken: string | null = null
-
-    if (useNewAccessToken) {
-      try {
-        newAccessToken =
-          await Authentication.verifyAccessToken(currentAccount)
-
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      } catch (error) {
-        //
-      }
-
-      if (!newAccessToken) {
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    _isLeaving = false,
+  ): Promise<boolean> {
+    try {
+      const accessToken = await Authentication.verifyAccessToken(account)
+      if (!accessToken) {
         return false
       }
-    }
 
-    await kick({
-      partyId: party.id,
-      accessToken: (useNewAccessToken
-        ? newAccessToken ?? currentAccount.accessToken
-        : currentAccount.accessToken) as string,
-      accountId: accountIdToKick,
-    })
+      await kick({
+        accessToken,
+        accountId: accountIdToKick,
+        partyId: party.id,
+      })
 
-    const automationAccount = Automation.getAccountById(accountIdToKick)
-    const accountToTransfer = AccountsManager.getAccountById(
-      automationAccount?.accountId ?? ''
-    )
+      await EpicParty.leaveOrKick({
+        account,
+        legacyAccessToken: accessToken,
+        party,
+        targetAccountId: accountIdToKick,
+      }).catch(() => false)
 
-    if (
-      automationAccount &&
-      accountToTransfer &&
-      automationAccount.actions.transferMats === true
-    ) {
-      MCPStorageTransfer.buildingMaterials(accountToTransfer).catch(
-        () => {}
+      return true
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    } catch (error: any) {
+      console.error(
+        `[Party][KickMember] Failed for ${account.displayName} (target=${accountIdToKick}):`,
+        error?.response?.data ?? error?.message ?? error,
       )
+      return false
     }
-
-    return true
   }
 }

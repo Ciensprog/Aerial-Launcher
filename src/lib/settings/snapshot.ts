@@ -10,6 +10,7 @@ export function buildSettingsSnapshot(
   return {
     autoDailyQuests: partial.autoDailyQuests ?? state.autoDailyQuests,
     claimingRewards: partial.claimingRewards ?? state.claimingRewards,
+    clearBrXpRewards: partial.clearBrXpRewards ?? state.clearBrXpRewards,
     customProcess: partial.customProcess ?? state.customProcess,
     missionInterval: partial.missionInterval ?? state.missionInterval,
     path: partial.path ?? state.path,

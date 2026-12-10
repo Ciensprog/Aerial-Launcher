@@ -6,20 +6,19 @@
     "notifications": {
       "success": "Wyrzucono {{total}} użytkownika/ów",
       "nothing": "Żaden użytkownik nie został wyrzucony"
-    }
+    },
+    "title": "Wyrzuć całą ekipę",
+    "description": "Lider wyrzuca wszystkich z misji, a potem sam wychodzi, korzystając z konta Helper (jeśli jest ustawione)."
   },
   "leave": {
     "form": {
       "submit-button": "Opuść ekipę"
-    }
-  },
-  "claim": {
-    "title": "Odbierz nagrody po opuszczeniu misji",
-    "form": {
-      "submit-button": "Odbierz nagrody"
     },
+    "title": "Opuść ekipę",
+    "description": "Tylko opuszcza ekipę. Jeśli konto jest w misji, pozostaje w niej.",
     "notifications": {
-      "success": "Nagrody odebrane"
+      "success": "{{total}} kont(o) opuściło ekipę",
+      "nothing": "Żadne konto nie opuściło ekipy"
     }
   },
   "friends": {
@@ -59,10 +58,23 @@
         "sent_many": "{{count}} zaproszeń do znajomych zostało wysłanych",
         "sent_other": "{{count}} zaproszeń do znajomych zostało wysłanych"
       }
-    }
+    },
+    "title": "Zaproszenia"
   },
   "note": {
     "title": "Uwaga:",
     "description": "Jeśli napotkasz błędy lub problemy z tymi funkcjami, możesz je zgłosić na serwerze Discord. Możesz też rozważyć współtworzenie projektu."
+  },
+  "leave-mission": {
+    "title": "Opuść misję",
+    "description": "Wyciąga konto z misji i przywraca je samo do lobby, korzystając z konta Helper. Działa solo lub w ekipie, bez wpływu na pozostałych członków.",
+    "no-helper": "Ustaw konto Helper w Automatyzacja, aby użyć tej opcji.",
+    "form": {
+      "submit-button": "Opuść Misję"
+    },
+    "notifications": {
+      "success": "{{total}} kont(o) opuściło misję",
+      "nothing": "Żadne konto nie opuściło misji"
+    }
   }
 }

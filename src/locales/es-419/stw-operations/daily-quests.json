@@ -1,8 +1,12 @@
 {
   "description": "Obtén misiones diarias y administra las repeticiones de las cuentas seleccionadas.",
+  "select-accounts": {
+    "title": "Seleccionar Cuentas"
+  },
   "form": {
     "submit-button": "Cargar Misiones Diarias",
-    "replace-button": "Reemplazar"
+    "replace-button": "Reemplazar",
+    "claim-button": "Reclamar Misión Diaria"
   },
   "list": {
     "description": "Misiones diarias activas para las cuentas seleccionadas.",
@@ -16,7 +20,25 @@
   },
   "notifications": {
     "rerolled": "Se ha reemplazado la misión diaria.",
-    "failed": "No se pudo reemplazar la misión diaria."
+    "failed": "No se pudo reemplazar la misión diaria.",
+    "claimed": "Misión diaria reclamada en {{count}} cuenta(s)."
+  },
+  "automation": {
+    "title": "Tareas Automáticas",
+    "description": "Se ejecuta cada día al reinicio diario (00:00 UTC) para las cuentas seleccionadas arriba.",
+    "auto-claim": "Auto-Diaria",
+    "auto-replace": "Auto-Reemplazo",
+    "replace-list": "Misiones diarias a reemplazar",
+    "remove": "Quitar",
+    "pin-note": "Las misiones diarias que no están marcadas para reemplazar se fijan automáticamente en el juego.",
+    "sections": {
+      "scouting": "Exploración",
+      "destroy": "Destrucción",
+      "extermination": "Exterminio",
+      "specialist": "Especialista",
+      "survivors": "Supervivientes",
+      "others": "Otras"
+    }
   },
   "quests": {
     "daily_destroyarcademachines": "Destrucción diaria (máquinas de videojuegos)",

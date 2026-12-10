@@ -1,7 +1,8 @@
 import type { AccountList } from '../../types/accounts'
 import type { AutoLlamasRecord } from '../../types/auto-llamas'
 import type { AutomationAccountFileDataList } from '../../types/automation'
-import type { FriendRecord } from '../../types/friends'
+import type { DailyQuestsAutomationConfig } from '../../types/daily-quests'
+import type { FriendRecord, InviteTagsRecord } from '../../types/friends'
 import type { GroupRecord } from '../../types/groups'
 import type {
   AppLanguageSettings,
@@ -23,7 +24,10 @@ import { accountListSchema } from '../../lib/validations/schemas/accounts'
 import { autoLlamasDataRecordSchema } from '../../lib/validations/schemas/auto-llamas'
 import { autoPinUrnsDataSchema } from '../../lib/validations/schemas/auto-pin-urns-data'
 import { automationFileSchema } from '../../lib/validations/schemas/automation'
-import { friendsSchema } from '../../lib/validations/schemas/friends'
+import {
+  friendsSchema,
+  inviteTagsSchema,
+} from '../../lib/validations/schemas/friends'
 import { groupsSchema } from '../../lib/validations/schemas/groups'
 import { matchmakingsSchema } from '../../lib/validations/schemas/matchmaking'
 import {
@@ -76,7 +80,9 @@ export class DataDirectory {
   private static settingsDefaultData: Settings = {
     autoDailyQuests: true,
     claimingRewards: `${defaultClaimingRewardsDelay}`,
+    clearBrXpRewards: true,
     customProcess: 'FortniteClient-Win64-Shipping.exe',
+    helperAccountId: '',
     missionInterval: `${defaultMissionInterval}`,
     path: 'C:\\Program Files\\Epic Games\\Fortnite\\FortniteGame\\Binaries\\Win64',
     epicGamesDir: 'C:\\Program Files\\Epic Games',
@@ -115,6 +121,12 @@ export class DataDirectory {
     'friends.json',
   )
   private static friendsDefaultData: FriendRecord = {}
+  
+  static inviteTagsFilePath = path.join(
+    DataDirectory.dataDirectoryPath,
+    'invite-tags.json',
+  )
+  private static inviteTagsDefaultData: InviteTagsRecord = {}
 
   static matchmakingFilePath = path.join(
     DataDirectory.dataDirectoryPath,
@@ -146,6 +158,19 @@ export class DataDirectory {
     'auto-llamas.json',
   )
   private static autoLlamasDefaultData: AutoLlamasRecord = {}
+
+  static dailyQuestsFilePath = path.join(
+    DataDirectory.dataDirectoryPath,
+    'daily-quests.json',
+  )
+  private static dailyQuestsDefaultData: DailyQuestsAutomationConfig = {
+    autoClaim: false,
+    autoReplace: false,
+    accounts: [],
+    tags: [],
+    accountIds: [],
+    replaceQuests: [],
+  }
 
   static miniBossesFilePath = path.join(
     DataDirectory.dataDirectoryPath,
@@ -197,12 +222,14 @@ export class DataDirectory {
     await DataDirectory.getOrCreateTagsJsonFile()
     await DataDirectory.getOrCreateGroupsJsonFile()
     await DataDirectory.getOrCreateFriendsJsonFile()
+	await DataDirectory.getOrCreateInviteTagsJsonFile()
     await DataDirectory.getOrCreateMatchmakingJsonFile()
     await DataDirectory.getOrCreateAutomationJsonFile()
     await DataDirectory.getOrCreateTaxiServiceJsonFile()
     await DataDirectory.getOrCreateUrnsJsonFile()
     await DataDirectory.getOrCreateAutoLlamasJsonFile()
     await DataDirectory.getOrCreateMiniBossesJsonFile()
+    await DataDirectory.getOrCreateDailyQuestsJsonFile()
   }
 
   /**
@@ -389,6 +416,30 @@ export class DataDirectory {
     }
 
     return { friends: DataDirectory.friendsDefaultData }
+  }
+  
+  /**
+   * Get data from invite-tags.json
+   */
+  static async getInviteTagsFile(): Promise<{
+    inviteTags: InviteTagsRecord
+  }> {
+    const result = await DataDirectory.getOrCreateInviteTagsJsonFile()
+
+    try {
+      const list = inviteTagsSchema.safeParse(JSON.parse(result))
+      const inviteTags = list.success
+        ? list.data
+        : DataDirectory.inviteTagsDefaultData
+
+      return { inviteTags }
+
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    } catch (error) {
+      //
+    }
+
+    return { inviteTags: DataDirectory.inviteTagsDefaultData }
   }
 
   /**
@@ -584,6 +635,16 @@ export class DataDirectory {
    */
   static async updateFriendsFile(data: FriendRecord) {
     await DataDirectory.updateJsonFile(DataDirectory.friendsFilePath, data)
+  }
+  
+  /**
+   * Update invite-tags.json
+   */
+  static async updateInviteTagsFile(data: InviteTagsRecord) {
+    await DataDirectory.updateJsonFile(
+      DataDirectory.inviteTagsFilePath,
+      data,
+    )
   }
 
   /**
@@ -781,6 +842,23 @@ export class DataDirectory {
       },
     )
   }
+  
+  /**
+   * Creating invite-tags.json
+   */
+  private static async getOrCreateInviteTagsJsonFile() {
+    const initialData = DataDirectory.inviteTagsDefaultData
+
+    return await DataDirectory.getOrCreateJsonFile(
+      DataDirectory.inviteTagsFilePath,
+      {
+        defaults: {
+          rawString: JSON.stringify(initialData),
+          value: initialData,
+        },
+      },
+    )
+  }
 
   /**
    * Creating matchmaking.json
@@ -865,6 +943,59 @@ export class DataDirectory {
         },
       },
     )
+  }
+
+  /**
+   * Creating daily-quests.json
+   */
+  private static async getOrCreateDailyQuestsJsonFile() {
+    const initialData = DataDirectory.dailyQuestsDefaultData
+
+    return await DataDirectory.getOrCreateJsonFile(
+      DataDirectory.dailyQuestsFilePath,
+      {
+        defaults: {
+          rawString: JSON.stringify(initialData),
+          value: initialData,
+        },
+      },
+    )
+  }
+
+  /**
+   * Get data from daily-quests.json (Daily Quests automation)
+   */
+  static async getDailyQuestsFile(): Promise<DailyQuestsAutomationConfig> {
+    const defaults = DataDirectory.dailyQuestsDefaultData
+
+    try {
+      const result = await DataDirectory.getOrCreateDailyQuestsJsonFile()
+      const data = JSON.parse(result) as Partial<DailyQuestsAutomationConfig>
+      const toStrings = (value: unknown) =>
+        Array.isArray(value)
+          ? value.filter((item): item is string => typeof item === 'string')
+          : []
+
+      return {
+        autoClaim: data.autoClaim === true,
+        autoReplace: data.autoReplace === true,
+        accounts: toStrings(data.accounts),
+        tags: toStrings(data.tags),
+        accountIds: toStrings(data.accountIds),
+        replaceQuests: toStrings(data.replaceQuests),
+      }
+
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    } catch (error) {
+      return { ...defaults }
+    }
+  }
+
+  /**
+   * Update daily-quests.json
+   */
+  static async updateDailyQuestsFile(data: DailyQuestsAutomationConfig) {
+    await DataDirectory.updateJsonFile(DataDirectory.dailyQuestsFilePath, data)
   }
 
   /**

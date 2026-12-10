@@ -1,5 +1,4 @@
-import type { FilterOptionOption } from 'react-select/dist/declarations/src/filters'
-import type { StylesConfig } from 'react-select'
+import type { FilterOptionOption, StylesConfig } from 'react-select'
 
 import chroma, { contrast } from 'chroma-js'
 import { useEffect, useRef } from 'react'
@@ -13,6 +12,11 @@ export type SelectOption = {
   icon?: string
   label: string
   value: string
+}
+
+export type SelectOptionGroup = {
+  label: string
+  options: Array<SelectOption>
 }
 
 export type SelectCustomFilter =
@@ -37,7 +41,7 @@ export function InputTags({
   customFilter?: SelectCustomFilter
   isDisabled?: boolean
   menuPortalTarget?: string
-  options: Array<SelectOption>
+  options: Array<SelectOption> | Array<SelectOptionGroup>
   placeholder: string
   value: Array<SelectOption>
 
@@ -45,7 +49,7 @@ export function InputTags({
 }) {
   const { t } = useTranslation(['general'])
 
-  const $menuPortalTarget = useRef<HTMLElement>()
+  const $menuPortalTarget = useRef<HTMLElement | null>(null)
 
   useEffect(() => {
     if (menuPortalTarget) {
@@ -69,6 +73,9 @@ export function InputTags({
         container: () => 'border rounded-md',
         control: () => 'bg-background pl-3 pr-2 py-1.5 rounded-md',
         dropdownIndicator: () => 'pl-1.5 text-muted-foreground',
+        group: () => 'py-1',
+        groupHeading: () =>
+          'font-semibold px-2 py-1 text-muted-foreground text-xs uppercase',
         indicatorSeparator: () => 'bg-[hsl(var(--border))]',
         input: () => 'text-sm',
         menu: () =>
@@ -80,7 +87,7 @@ export function InputTags({
         option: () => 'overflow-hidden px-2 py-1 text-ellipsis',
         placeholder: () => 'text-muted-foreground text-sm',
         valueContainer: () => 'gap-1',
-        menuPortal: () => '!z-40',
+        menuPortal: () => 'z-40!',
       }}
       components={{
         Option: (props) => {

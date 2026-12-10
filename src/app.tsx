@@ -24,7 +24,8 @@ import { LoadGroups } from './bootstrap/components/load-groups'
 import { LoadSettings } from './bootstrap/components/load-settings'
 import { LoadTags } from './bootstrap/components/load-tags'
 
-import { Toaster } from './components/ui/sonner'
+import { SonnerToaster } from './components/ui/sonner'
+import { Toaster } from './components/ui/toaster'
 import { ThemeProvider } from './components/theme-provider'
 
 import 'dayjs/locale/es'
@@ -40,7 +41,8 @@ const root = createRoot(document.getElementById('app')!)
 const router = createRouter({ routeTree })
 
 const theme = createTheme({
-  /** Put your mantine theme override here */
+  // Mantine 9 changed the default radius from sm to md; keep the previous
+  defaultRadius: 'sm',
 })
 
 root.render(
@@ -66,7 +68,8 @@ root.render(
         defaultNotFoundComponent={IndexComponent}
       />
 
-      <Toaster position="bottom-center" />
+      <SonnerToaster position="bottom-center" />
+      <Toaster />
     </ThemeProvider>
   </MantineProvider>
 )

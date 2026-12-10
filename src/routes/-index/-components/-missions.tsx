@@ -35,7 +35,7 @@ export function MissionsContainer({
   return (
     <Accordion
       className={cn(
-        'gap-0.5 grid grid-cols-1',
+        'missions-grid gap-0.5 grid grid-cols-1',
         '[&_.item]:border-b-0',
         '[&_.img-rarity]:flex-shrink-0 [&_.img-rarity:not(.img-small)]:size-4 [&_.img-rarity]:size-3',
         '[&_.img-type]:flex-shrink-0 [&_.img-type]:size-6',
@@ -81,18 +81,18 @@ export function MissionItem({
   })
 
   return (
-    <div className="flex gap-2 items-start">
+    <div className="flex gap-1.5 items-start min-w-0">
       <div
-        className={cn('flex gap-1 items-start rounded w-full', {
+        className={cn('flex gap-1 items-start rounded w-full min-w-0', {
           'bg-[rgb(52_211_117_/_10%)]': isCompleted && !hideCompletedCheck,
         })}
       >
         {selected !== null && !hideCompletedCheck && (
           <Button
             className={cn(
-              'shrink-0 size-7 text-muted-foreground/60 hover:!bg-transparent',
+              'shrink-0 size-7 text-muted-foreground/60 hover:bg-transparent!',
               {
-                '!text-[var(--zone-color-stonewood)]': isCompleted,
+                'text-[var(--zone-color-stonewood)]!': isCompleted,
               },
             )}
             size="icon"
@@ -108,12 +108,12 @@ export function MissionItem({
         )}
 
         <AccordionItem
-          className={cn('item w-full', className)}
+          className={cn('item w-full min-w-0', className)}
           id={`mission-${missionGuid}`}
           value={missionGuid}
         >
-          <AccordionTrigger className="trigger bg-muted-foreground/5 pr-2 py-0 rounded hover:bg-muted-foreground/15 hover:no-underline">
-            <span className="mission-preview flex gap-1 items-center max-w-[29.375rem] overflow-hidden px-2 py-0.5">
+          <AccordionTrigger className="trigger bg-muted-foreground/5 pr-2 py-0 rounded hover:bg-muted-foreground/15 hover:no-underline min-w-0">
+            <span className="mission-preview flex flex-1 gap-1 items-center min-w-0 overflow-hidden px-2 py-0.5">
               {!mission.zone.iconUrl ? (
                 <span
                   className={cn(

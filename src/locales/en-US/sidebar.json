@@ -6,7 +6,7 @@
   "stw-operations": {
     "title": "STW Operations",
     "options": {
-      "auto-kick": "Auto-kick",
+      "auto-kick": "Automation",
       "taxi-service": "Taxi Service",
       "party": "Party",
       "save-quests": "Save Quests",
@@ -15,7 +15,9 @@
       "xp-boosts": "XP Boosts",
       "auto-pin-urns": "Auto-pin Urns",
       "auto-llamas": "Auto-llamas",
-      "unlock": "Unlock SSD Rewards"
+      "unlock": "Unlock SSD Rewards",
+      "custom-status": "Custom Status",
+      "stw-shop": "STW Shop"
     },
     "auto-kick-status": {
       "issue": "Issue",
@@ -26,6 +28,7 @@
     "title": "Account Management",
     "options": {
       "vbucks-information": "V-Bucks Information",
+      "friends-management": "Friends Management",
       "redeem-codes": "Redeem Codes",
       "devices-auth": "Devices Auth",
       "epic-settings": "Epic Games Settings"
@@ -35,7 +38,8 @@
     "title": "Advanced Mode",
     "options": {
       "matchmaking-track": "Matchmaking Track",
-      "world-info": "World Info"
+      "world-info": "World Info",
+      "account-inspector": "Account Inspector"
     }
   },
   "accounts": {

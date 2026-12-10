@@ -15,6 +15,7 @@ export function useSetupForm() {
   const {
     autoDailyQuests,
     claimingRewards,
+    clearBrXpRewards,
     customProcess,
     missionInterval,
     epicGamesDir,
@@ -26,6 +27,7 @@ export function useSetupForm() {
     useShallow((state) => ({
       autoDailyQuests: state.autoDailyQuests,
       claimingRewards: state.claimingRewards,
+      clearBrXpRewards: state.clearBrXpRewards,
       customProcess: state.customProcess,
       missionInterval: state.missionInterval,
       epicGamesDir: state.epicGamesDir,
@@ -35,13 +37,18 @@ export function useSetupForm() {
       userAgent: state.userAgent,
     })),
   )
-  const form = useForm<z.infer<typeof settingsSchema>>({
+  const form = useForm<
+    z.input<typeof settingsSchema>,
+    unknown,
+    z.output<typeof settingsSchema>
+  >({
     resolver: zodResolver(settingsSchema),
     values: {
       // Must be included: the settings file is overwritten on save, so
       // omitting it here silently re-enabled Auto Daily Quests on restart
       autoDailyQuests,
       claimingRewards,
+      clearBrXpRewards,
       customProcess,
       missionInterval,
       epicGamesDir,
@@ -61,7 +68,7 @@ export function useSetupForm() {
       shouldValidate: true,
     })
     onSubmit({
-      ...form.getValues(),
+      ...(form.getValues() as z.output<typeof settingsSchema>),
       path: result.path,
     })
   }

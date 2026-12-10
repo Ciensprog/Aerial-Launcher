@@ -14,6 +14,7 @@ import { Authentication } from '../authentication'
 import {
   getQueryProfile,
   setFortRerollDailyQuest,
+  setSetPinnedQuests,
 } from '../../../services/endpoints/mcp'
 
 import { isMCPQueryProfileChangesQuest } from '../../../lib/check-objects'
@@ -101,6 +102,7 @@ export class MCPDailyQuests {
         available: true,
         rerolls,
         quests,
+        founder: isFounder(profile),
       }
 
       MainWindow.instance.webContents.send(
@@ -127,6 +129,125 @@ export class MCPDailyQuests {
       ElectronAPIEventKeys.DailyQuestRerollNotification,
       response,
     )
+  }
+
+  /**
+   * Replaces the account's active daily quests listed in `unwanted`
+   * (ids like "daily_huskextermination_trap") while it has rerolls left.
+   * Returns how many quests were replaced.
+   */
+  static async replaceUnwanted(account: AccountData, unwanted: Set<string>) {
+    let replaced = 0
+
+    if (unwanted.size <= 0) {
+      return replaced
+    }
+
+    try {
+      const accessToken = await Authentication.verifyAccessToken(account)
+
+      if (!accessToken) {
+        return replaced
+      }
+
+      // A new quest can also be unwanted: try again while rerolls are left
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const profileResponse = await getQueryProfile({
+          accessToken,
+          accountId: account.accountId,
+        })
+        const profile =
+          profileResponse.data.profileChanges?.[0]?.profile ?? null
+
+        if (!profile) {
+          break
+        }
+
+        const rerolls =
+          profile.stats?.attributes?.quest_manager?.dailyQuestRerolls ?? 0
+        const quest = parseDailyQuests(profile).find((item) =>
+          unwanted.has(toDailyQuestKey(item.templateId)),
+        )
+
+        if (rerolls <= 0 || !quest) {
+          break
+        }
+
+        await setFortRerollDailyQuest({
+          accessToken,
+          accountId: account.accountId,
+          questId: quest.questId,
+        })
+
+        replaced += 1
+      }
+
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    } catch (error) {
+      //
+    }
+
+    return replaced
+  }
+
+  /**
+   * Pins (in game) every active daily quest that is not in `unwanted`,
+   * and unpins the unwanted ones. Other pinned quests stay pinned.
+   */
+  static async pinWanted(account: AccountData, unwanted: Set<string>) {
+    try {
+      const accessToken = await Authentication.verifyAccessToken(account)
+
+      if (!accessToken) {
+        return
+      }
+
+      const profileResponse = await getQueryProfile({
+        accessToken,
+        accountId: account.accountId,
+      })
+      const profile =
+        profileResponse.data.profileChanges?.[0]?.profile ?? null
+
+      if (!profile) {
+        return
+      }
+
+      const dailies = parseDailyQuests(profile)
+      const wantedIds = dailies
+        .filter((quest) => !unwanted.has(toDailyQuestKey(quest.templateId)))
+        .map((quest) => quest.questId)
+      const unwantedIds = new Set(
+        dailies
+          .filter((quest) => unwanted.has(toDailyQuestKey(quest.templateId)))
+          .map((quest) => quest.questId),
+      )
+      const current =
+        profile.stats?.attributes?.client_settings?.pinnedQuestInstances ?? []
+      const pinnedQuestIds = [
+        ...new Set([
+          ...current.filter((questId) => !unwantedIds.has(questId)),
+          ...wantedIds,
+        ]),
+      ]
+      const unchanged =
+        pinnedQuestIds.length === current.length &&
+        pinnedQuestIds.every((questId) => current.includes(questId))
+
+      if (unchanged) {
+        return
+      }
+
+      await setSetPinnedQuests({
+        accessToken,
+        accountId: account.accountId,
+        pinnedQuestIds,
+      })
+
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    } catch (error) {
+      //
+    }
   }
 
   private static async requestAccount(
@@ -165,6 +286,7 @@ export class MCPDailyQuests {
       }
 
       result.quests = parseDailyQuests(profile)
+      result.founder = isFounder(profile)
       result.rerolls =
         profile.stats?.attributes?.quest_manager?.dailyQuestRerolls ?? 0
 
@@ -179,6 +301,18 @@ export class MCPDailyQuests {
 
     return result
   }
+}
+
+function isFounder(profile: MCPQueryProfileChanges['profile']) {
+  return Object.values(profile?.items ?? {}).some(
+    (item) =>
+      `${(item as { templateId?: string })?.templateId ?? ''}`.toLowerCase() ===
+      'token:receivemtxcurrency',
+  )
+}
+
+export function toDailyQuestKey(templateId: string) {
+  return templateId.replace(/^Quest:/i, '').toLowerCase()
 }
 
 function parseDailyQuests(

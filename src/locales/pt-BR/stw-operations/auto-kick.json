@@ -1,7 +1,7 @@
 {
-  "note": "Observação: se você estiver acumulando recompensas de baús, provavelmente este recurso não funcionará corretamente.",
-  "description1": "Auto-expulsar ouvirá os eventos nas contas selecionadas e iniciará o processo de expulsão quando detectar que a partida terminou.",
-  "description2": "Além disso, lembre-se de que a expulsão é inteligente. Não há necessidade de ativar dois auto-expulsar em suas contas se elas estiverem no mesmo grupo, ambas as contas serão expulsas/sairão (e coletará as recompensas se você tiver o auto-coletar ativo), dependendo do caso.",
+  "note": "Nota: o Auto-Kick é acionado quando o contador de partidas jogadas da conta aumenta, o que acontece assim que uma missão termina (vitória ou derrota). Se você abandonar uma missão pelo menu do jogo, ou sair de Hestia, ninguém é expulso. Para sair de uma missão sozinho, ou como líder do grupo, é necessária uma conta Helper.",
+  "description1": "O Auto-Kick monitora as contas selecionadas e, quando uma missão termina, expulsa o grupo e leva suas contas de volta ao lobby. Coletar recompensas é independente: acontece em cada conta que tiver Coletar ativado.",
+  "description2": "A expulsão é inteligente: se várias contas suas estiverem na mesma missão, apenas uma delas faz o processo. Se o líder do grupo for uma de suas contas, ele expulsa todos (inclusive outros jogadores) e depois sai pelo Helper. Se o líder for outra pessoa, cada conta sua com Expulsar ativado sai sozinha pelo Helper.",
   "statuses": {
     "listening": "Ouvindo",
     "credential-error": "Erro de Credenciais",
@@ -15,5 +15,14 @@
     "kick": "Expulsar",
     "claim": "Coletar",
     "transfer-mats": "Transferir materiais"
+  },
+  "all-accounts": {
+    "title": "Todas as contas",
+    "enable-all": "Ativar todas",
+    "disable-all": "Desativar todas",
+    "hide-br-xp": {
+      "label": "Ocultar a tela de XP do Battle Royale",
+      "note": "Depois de resgatar recompensas, remove os avisos que contêm apenas XP para que a tela de recompensas não apareça no lobby. O XP é mantido."
+    }
   }
 }

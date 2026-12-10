@@ -1,5 +1,6 @@
 {
   "main": {
+    "note": "Only use NEW accounts as Taxis",
     "actions": {
       "restart-all": "Restart All Taxis",
       "remove-all": "Remove All Taxis"

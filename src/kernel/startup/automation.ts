@@ -34,8 +34,49 @@ import {
   isMCPQueryProfileChangesCardPack,
   isMCPQueryProfileChangesQuest,
 } from '../../lib/check-objects'
+import { extractCommanderProgress } from '../../lib/parsers/query-profile'
 
 const maxRetries = 3
+const POST_MATCH_GRACE_MS = 30_000
+
+/**
+ * Party states that mean "inside a match". The party used to stay in
+ * PostMatchmaking for the whole mission; current builds switch to
+ * WorldView a few seconds after loading in, so both count.
+ */
+const IN_MATCH_PARTY_STATES = new Set(['PostMatchmaking', 'WorldView'])
+
+/**
+ * Hestia (the STW hub) also reports `WorldView`, and leaving it to the
+ * Fortnite lobby bumps `matches_played`. Tell it apart with the island the
+ * member is in: Hestia is `STW:Type` StormShield with no `STW:Mission`,
+ * while every map mission carries its `STW:Mission` GUID.
+ */
+function isInHestia(memberMeta?: Record<string, unknown>) {
+  try {
+    const raw = memberMeta?.['Default:MatchmakingInfo_j']
+
+    if (typeof raw !== 'string') {
+      return false
+    }
+
+    const island = JSON.parse(raw)?.MatchmakingInfo?.currentIsland?.island
+
+    if (typeof island !== 'string' || !island) {
+      return false
+    }
+
+    const settings = JSON.parse(island)?.MatchmakingSettingsV2 ?? {}
+
+    return (
+      settings['STW:Type'] === 'StormShield' && !settings['STW:Mission']
+    )
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  } catch (error) {
+    return false
+  }
+}
+const POST_TRIGGER_COOLDOWN_MS = 20_000
 
 export class Automation {
   private static _accounts: Collection<
@@ -48,7 +89,10 @@ export class Automation {
     new Collection()
 
   private static _activeChecks: Record<string, NodeJS.Timeout | null> = {}
+  private static _graceTimeouts: Record<string, NodeJS.Timeout | null> = {}
   private static _missionActive: Record<string, boolean> = {}
+  private static _kickCooldownUntil: Record<string, number> = {}
+  private static _claimCooldownUntil: Record<string, number> = {}
 
   /**
    * The settings file is user-editable: never trust it blindly. A NaN or 0
@@ -114,7 +158,7 @@ export class Automation {
     Automation.updateAccountData(accountId, {
       status: AutomationStatusType.LOADING,
     })
-    // Automation.getProcessByAccountId(accountId)?.clearMissionIntervalId()
+    Automation.clearActiveChecks([accountId])
     Automation.getServiceByAccountId(accountId)?.destroy()
 
     await Automation.refreshData(accountId, true)
@@ -193,7 +237,7 @@ export class Automation {
                 ) {
                   Automation.reload(account.accountId)
                 } else {
-                  this.clearActiveChecks([account.accountId])
+                  Automation.clearActiveChecks([account.accountId])
                   Automation._retryCounters.delete(account.accountId)
                 }
               } else {
@@ -201,6 +245,7 @@ export class Automation {
               }
             }
           }
+
           const disconnect = () => {
             setNewStatus(AutomationStatusType.DISCONNECTED)
 
@@ -219,7 +264,7 @@ export class Automation {
           const initTimeout = setTimeout(() => {
             setNewStatus(AutomationStatusType.ERROR)
             disconnect()
-          }, 10_000) // 10 seconds
+          }, 10_000)
 
           accountService.onceSessionStarted(async () => {
             setNewStatus(AutomationStatusType.LISTENING)
@@ -233,11 +278,12 @@ export class Automation {
               const party = response.data.current?.[0]
 
               if (party) {
-                this.checkJoiningExistingSession({
+                Automation.checkJoiningExistingSession({
                   accountId: account.accountId,
                   meta: party.meta,
                 })
               }
+              // eslint-disable-next-line @typescript-eslint/no-unused-vars
             } catch (error) {
               //
             }
@@ -246,6 +292,7 @@ export class Automation {
           accountService.onDisconnected(() => {
             disconnect()
           })
+
           accountService.onMemberDisconnected((member) => {
             if (!member.ns || member.ns?.toLowerCase() !== 'fortnite') {
               return
@@ -255,6 +302,7 @@ export class Automation {
               disconnect()
             }
           })
+
           accountService.onMemberExpired((member) => {
             if (!member.ns || member.ns?.toLowerCase() !== 'fortnite') {
               return
@@ -267,11 +315,16 @@ export class Automation {
 
           accountService.onPartyUpdated(async (value) => {
             try {
-              this.checkJoiningExistingSession({
+              if (!value?.party_state_updated) {
+                return
+              }
+
+              Automation.checkJoiningExistingSession({
                 accountId: account.accountId,
                 meta: value.party_state_updated,
               })
-            } catch (errro) {
+              // eslint-disable-next-line @typescript-eslint/no-unused-vars
+            } catch (error) {
               //
             }
           })
@@ -284,37 +337,38 @@ export class Automation {
             if (member.account_id === accountService.accountId) {
               setTimeout(async () => {
                 try {
-                  const account = AccountsManager.getAccountById(
+                  const currentAccount = AccountsManager.getAccountById(
                     accountService.accountId,
                   )
 
-                  if (!account) {
+                  if (!currentAccount) {
                     return
                   }
 
-                  const accessToken =
-                    await Authentication.verifyAccessToken(account)
+                  const freshAccessToken =
+                    await Authentication.verifyAccessToken(currentAccount)
 
-                  if (!accessToken) {
+                  if (!freshAccessToken) {
                     return
                   }
 
                   const response = await fetchParty({
-                    accessToken,
-                    accountId: account.accountId,
+                    accessToken: freshAccessToken,
+                    accountId: currentAccount.accountId,
                   })
                   const party = response.data.current?.[0]
 
                   if (party) {
-                    this.checkJoiningExistingSession({
-                      accountId: account.accountId,
+                    Automation.checkJoiningExistingSession({
+                      accountId: currentAccount.accountId,
                       meta: party.meta,
                     })
                   }
+                  // eslint-disable-next-line @typescript-eslint/no-unused-vars
                 } catch (error) {
                   //
                 }
-              }, 8000)
+              }, 8_000)
             }
           })
 
@@ -342,7 +396,7 @@ export class Automation {
 
     Automation.getServiceByAccountId(accountId)?.destroy()
     Automation._services.delete(accountId)
-    this.clearActiveChecks([current.accountId])
+    Automation.clearActiveChecks([current.accountId])
 
     Automation.start(current)
   }
@@ -368,7 +422,7 @@ export class Automation {
     meta,
   }: {
     accountId: string
-    meta: Partial<Record<string, string>>
+    meta?: Partial<Record<string, string>>
   }) {
     try {
       const automationAccount = Automation.getAccountById(accountId)
@@ -385,54 +439,203 @@ export class Automation {
         return
       }
 
-      const partyState = meta['Default:PartyState_s'] ?? ''
+      const partyState = meta?.['Default:PartyState_s'] ?? ''
 
-      if (partyState) {
-        if (partyState === 'PostMatchmaking') {
-          if (Automation._missionActive[accountId]) {
+      if (!partyState) {
+        return
+      }
+
+      if (IN_MATCH_PARTY_STATES.has(partyState)) {
+        if (Automation._graceTimeouts[accountId]) {
+          clearTimeout(Automation._graceTimeouts[accountId]!)
+          Automation._graceTimeouts[accountId] = null
+        }
+
+        if (Automation._missionActive[accountId]) {
+          return
+        }
+
+        const now = Date.now()
+        const kickWanted =
+          automationAccount.actions.kick &&
+          (Automation._kickCooldownUntil[accountId] ?? 0) <= now
+        const claimWanted =
+          (automationAccount.actions.claim ||
+            automationAccount.actions.transferMats) &&
+          (Automation._claimCooldownUntil[accountId] ?? 0) <= now
+
+        if (!kickWanted && !claimWanted) {
+          return
+        }
+
+        const settings = await SettingsManager.getData()
+        const missionInterval = Automation.parseMissionInterval(
+          settings.missionInterval,
+        )
+
+        Automation.clearActiveChecks([accountId])
+        Automation._missionActive[accountId] = true
+
+        /**
+         * One profile poll per tick, two independent detectors:
+         *
+         * - Kick: fires when `matches_played` changes (only moves when a
+         *   match ends, win or loss). `xp` is not used when that field
+         *   exists, because every in-game day also grants XP mid-mission.
+         *   Falls back to level / xp / xp_overflow otherwise.
+         * - Claim: fires when rewards show up (card packs, completed quests,
+         *   pending mission alert / difficulty rewards). Unchanged logic.
+         *
+         * Each one fires once and disarms itself; the loop stops when both
+         * are disarmed (or when the party leaves the match states).
+         */
+        let kickArmed = kickWanted
+        let claimArmed = claimWanted
+        let pollInFlight = false
+        let commanderBaseline: string | null = null
+        let initialCardPackIds: Set<string> | null = null
+        let initialCompletedQuestIds: Set<string> | null = null
+
+        Automation._activeChecks[accountId] = setInterval(async () => {
+          if (pollInFlight) {
             return
           }
 
-          if (Automation._missionActive[accountId] === undefined) {
-            Automation._missionActive[accountId] = false
-          }
+          pollInFlight = true
 
-          const settings = await SettingsManager.getData()
-          const missionInterval = Automation.parseMissionInterval(
-            settings.missionInterval,
-          )
+          try {
+            const account = AccountsManager.getAccountById(accountId)
+            const currentAutomationAccount =
+              Automation.getAccountById(accountId)
 
-          // Never overwrite a live handle: that would leak an interval that
-          // keeps polling forever and can no longer be cleared
-          this.clearActiveChecks([accountId])
+            if (!account || !currentAutomationAccount) {
+              Automation.clearActiveChecks([accountId])
+              return
+            }
 
-          Automation._missionActive[accountId] = true
-          Automation._activeChecks[accountId] = setInterval(async () => {
-            try {
-              const account = AccountsManager.getAccountById(accountId)
+            // Switches may be toggled mid-mission
+            if (!currentAutomationAccount.actions.kick) {
+              kickArmed = false
+            }
 
-              if (!account) {
-                this.clearActiveChecks([accountId])
+            if (
+              !currentAutomationAccount.actions.claim &&
+              !currentAutomationAccount.actions.transferMats
+            ) {
+              claimArmed = false
+            }
 
-                return
+            if (!kickArmed && !claimArmed) {
+              Automation.clearActiveChecks([accountId])
+              return
+            }
+
+            const accessToken =
+              await Authentication.verifyAccessToken(account)
+
+            if (!accessToken) {
+              Automation.clearActiveChecks([accountId])
+              return
+            }
+
+            const response = await getQueryProfile({
+              accessToken,
+              accountId,
+            })
+            const profileChanges = response.data.profileChanges[0] ?? null
+
+            /**
+             * Kick detector
+             */
+            if (kickArmed) {
+              const progress = extractCommanderProgress(profileChanges)
+
+              if (progress.available) {
+                if (commanderBaseline === null) {
+                  commanderBaseline = progress.kickSignal
+                } else if (progress.kickSignal !== commanderBaseline) {
+                  // Fires once per mission either way
+                  kickArmed = false
+
+                  /**
+                   * `matches_played` goes up whenever a match is left:
+                   * - Win -> PostMatchmaking, fail -> WorldView: kick.
+                   * - "Return to Homebase" -> Matchmaking, "Return to
+                   *   Fortnite Lobby" -> TheaterView: the player abandoned,
+                   *   kicking would pull everyone else out of a mission
+                   *   still in progress. No kick.
+                   * - Leaving Hestia -> still WorldView, but the member's
+                   *   island is Hestia. No kick.
+                   */
+                  let freshState: string | null = null
+                  let inHestia = false
+
+                  try {
+                    const partyResponse = await fetchParty({
+                      accessToken,
+                      accountId,
+                    })
+                    const freshParty = partyResponse.data.current?.[0]
+
+                    freshState =
+                      freshParty?.meta?.['Default:PartyState_s'] ?? ''
+                    inHestia = isInHestia(
+                      freshParty?.members.find(
+                        (member) => member.account_id === accountId,
+                      )?.meta,
+                    )
+                  } catch (error) {
+                    console.error(
+                      `[Automation] Could not read party state for ${accountId}; not kicking:`,
+                      error,
+                    )
+                  }
+
+                  if (freshState !== null && inHestia) {
+                    console.log(
+                      `[Automation] ${account.displayName} left Hestia (${commanderBaseline} -> ${progress.kickSignal}); not kicking.`,
+                    )
+                  } else if (
+                    freshState !== null &&
+                    !IN_MATCH_PARTY_STATES.has(freshState)
+                  ) {
+                    console.log(
+                      `[Automation] ${account.displayName} left the match on their own (party state "${freshState}", ${commanderBaseline} -> ${progress.kickSignal}); not kicking.`,
+                    )
+                  } else if (freshState !== null) {
+                    Automation._kickCooldownUntil[accountId] =
+                      Date.now() + POST_TRIGGER_COOLDOWN_MS
+
+                    console.log(
+                      `[Automation] Match end detected for ${account.displayName} via ${progress.kickSource} (${commanderBaseline} -> ${progress.kickSignal}); kicking.`,
+                    )
+
+                    const accounts = AccountsManager.getAccounts()
+
+                    Party.kickPartyMembers(
+                      account,
+                      [...accounts.values()],
+                      false,
+                      {
+                        force: true,
+                        useGlobalNotification: true,
+                        dedupe: true,
+                      },
+                    ).catch((error) => {
+                      console.error(
+                        `[Automation] Kick failed for ${accountId}:`,
+                        error,
+                      )
+                    })
+                  }
+                }
               }
+            }
 
-              const accessToken =
-                await Authentication.verifyAccessToken(account)
-
-              if (!accessToken) {
-                this.clearActiveChecks([accountId])
-
-                return
-              }
-
-              const response = await getQueryProfile({
-                accessToken,
-                accountId,
-              })
-              const profileChanges =
-                response.data.profileChanges[0] ?? null
-
+            /**
+             * Claim detector
+             */
+            if (claimArmed) {
               const pendingMissionAlertRewardsTotal =
                 profileChanges?.profile.stats.attributes
                   .mission_alert_redemption_record
@@ -445,118 +648,130 @@ export class Automation {
               const items = Object.entries(
                 profileChanges?.profile?.items ?? {},
               )
-              const pendingRewards = items
+
+              const cardPackEntries = items.filter(([, itemValue]) =>
+                isMCPQueryProfileChangesCardPack(itemValue),
+              )
+              const completedQuestIds = items
                 .filter(
                   ([, itemValue]) =>
-                    (isMCPQueryProfileChangesCardPack(itemValue) &&
-                      (itemValue.attributes.match_statistics ||
-                        itemValue.attributes.pack_source ===
-                          'ItemCache')) ||
-                    (isMCPQueryProfileChangesQuest(itemValue) &&
-                      itemValue.attributes.quest_state === 'Completed'),
+                    isMCPQueryProfileChangesQuest(itemValue) &&
+                    itemValue.attributes.quest_state === 'Completed',
                 )
                 .map(([itemKey]) => itemKey)
+
+              if (initialCardPackIds === null) {
+                initialCardPackIds = new Set(
+                  cardPackEntries.map(([itemKey]) => itemKey),
+                )
+                initialCompletedQuestIds = new Set(completedQuestIds)
+              }
+
+              const newCardPacks = cardPackEntries.filter(
+                ([itemKey]) => !initialCardPackIds!.has(itemKey),
+              )
+              const newlyCompletedQuests = completedQuestIds.filter(
+                (itemKey) => !initialCompletedQuestIds!.has(itemKey),
+              )
+
+              const legacyPendingRewards = items.filter(
+                ([, itemValue]) =>
+                  (isMCPQueryProfileChangesCardPack(itemValue) &&
+                    (itemValue.attributes.match_statistics ||
+                      itemValue.attributes.pack_source === 'ItemCache')) ||
+                  (isMCPQueryProfileChangesQuest(itemValue) &&
+                    itemValue.attributes.quest_state === 'Completed'),
+              )
 
               if (
                 pendingMissionAlertRewardsTotal > 0 ||
                 pendingDifficultyIncreaseRewardsTotal > 0 ||
-                pendingRewards.length > 0
+                legacyPendingRewards.length > 0 ||
+                newCardPacks.length > 0 ||
+                newlyCompletedQuests.length > 0
               ) {
-                const automationAccount =
-                  Automation.getAccountById(accountId)
+                claimArmed = false
+                Automation._claimCooldownUntil[accountId] =
+                  Date.now() + POST_TRIGGER_COOLDOWN_MS
 
-                if (!automationAccount) {
-                  this.clearActiveChecks([accountId])
-
-                  return
-                }
-
-                if (
-                  automationAccount.actions.kick ||
-                  automationAccount.actions.claim
-                ) {
-                  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                  const tasks: Array<Promise<any>> = []
-
-                  if (automationAccount.actions.kick) {
-                    const accounts = AccountsManager.getAccounts()
-
-                    tasks.push(
-                      Party.kickPartyMembers(
-                        account,
-                        [...accounts.values()],
-                        automationAccount.actions.claim ?? false,
-                        {
-                          useGlobalNotification: true,
-                        },
-                      ),
+                if (currentAutomationAccount.actions.claim) {
+                  ClaimRewards.start([account], true).catch((error) => {
+                    console.error(
+                      `[Automation] Claim failed for ${accountId}:`,
+                      error,
                     )
-                  }
-
-                  if (automationAccount.actions.claim) {
-                    tasks.push(ClaimRewards.start([account], true))
-                  }
-
-                  await Promise.allSettled(tasks)
-                  this.clearActiveChecks([accountId])
-                } else if (automationAccount.actions.transferMats) {
-                  this.clearActiveChecks([accountId])
+                  })
+                } else if (currentAutomationAccount.actions.transferMats) {
                   MCPStorageTransfer.buildingMaterials(account).catch(
                     () => {},
                   )
                 }
               }
-            } catch (error) {
-              //
-            }
-          }, missionInterval * 1_000)
-        } else if (Automation._missionActive[accountId]) {
-          const removeCheck = async () => {
-            try {
-              const account = AccountsManager.getAccountById(accountId)
-
-              if (!account) {
-                return true
-              }
-
-              const accessToken =
-                await Authentication.verifyAccessToken(account)
-
-              if (!accessToken) {
-                return true
-              }
-
-              const response = await fetchParty({
-                accessToken,
-                accountId: account.accountId,
-              })
-              const party = response.data.current?.[0]
-
-              if (party) {
-                const partyState = meta['Default:PartyState_s'] ?? ''
-
-                if (partyState === 'PostMatchmaking') {
-                  return false
-                }
-              }
-            } catch (error) {
-              //
             }
 
-            return true
+            if (!kickArmed && !claimArmed) {
+              Automation.clearActiveChecks([accountId])
+            }
+          } catch (error) {
+            console.error(
+              `[Automation] Mission polling error for ${accountId}:`,
+              error,
+            )
+          } finally {
+            pollInFlight = false
+          }
+        }, missionInterval * 1_000)
+      } else if (Automation._missionActive[accountId]) {
+        const removeCheck = async () => {
+          try {
+            const account = AccountsManager.getAccountById(accountId)
+
+            if (!account) {
+              return true
+            }
+
+            const accessToken =
+              await Authentication.verifyAccessToken(account)
+
+            if (!accessToken) {
+              return true
+            }
+
+            const response = await fetchParty({
+              accessToken,
+              accountId: account.accountId,
+            })
+            const party = response.data.current?.[0]
+
+            if (party) {
+              const freshPartyState =
+                party.meta?.['Default:PartyState_s'] ?? ''
+
+              if (IN_MATCH_PARTY_STATES.has(freshPartyState)) {
+                return false
+              }
+            }
+            // eslint-disable-next-line @typescript-eslint/no-unused-vars
+          } catch (error) {
+            //
           }
 
-          const remove = await removeCheck()
+          return true
+        }
 
-          if (remove) {
-            Automation._missionActive[accountId] = false
+        const remove = await removeCheck()
 
-            this.clearActiveChecks([accountId])
-          }
+        if (remove && !Automation._graceTimeouts[accountId]) {
+          Automation._graceTimeouts[accountId] = setTimeout(() => {
+            Automation.clearActiveChecks([accountId])
+          }, POST_MATCH_GRACE_MS)
         }
       }
     } catch (error) {
-      //
+      console.error(
+        `[Automation] checkJoiningExistingSession error for ${accountId}:`,
+        error,
+      )
     }
   }
 
@@ -571,9 +786,19 @@ export class Automation {
         Automation._activeChecks[accountId] !== undefined &&
         Automation._activeChecks[accountId] !== null
       ) {
-        clearInterval(Automation._activeChecks[accountId])
+        clearInterval(Automation._activeChecks[accountId]!)
         Automation._activeChecks[accountId] = null
       }
+
+      if (
+        Automation._graceTimeouts[accountId] !== undefined &&
+        Automation._graceTimeouts[accountId] !== null
+      ) {
+        clearTimeout(Automation._graceTimeouts[accountId]!)
+        Automation._graceTimeouts[accountId] = null
+      }
+
+      Automation._missionActive[accountId] = false
     })
   }
 
@@ -634,8 +859,6 @@ export class Automation {
           (!automationAccount.actions.transferMats &&
             actionsNewValueTransferMats)
         ) {
-          // Node timers are Timeout objects, not numbers: the previous
-          // `typeof !== 'number'` check was always true
           if (!Automation._activeChecks[accountId]) {
             const check = async () => {
               try {
@@ -659,11 +882,12 @@ export class Automation {
                 const party = response.data.current?.[0]
 
                 if (party) {
-                  this.checkJoiningExistingSession({
+                  Automation.checkJoiningExistingSession({
                     accountId,
                     meta: party.meta,
                   })
                 }
+                // eslint-disable-next-line @typescript-eslint/no-unused-vars
               } catch (error) {
                 //
               }
@@ -672,7 +896,7 @@ export class Automation {
             check()
           }
         } else if (!actionsNewValueClaim && !actionsNewValueKick) {
-          this.clearActiveChecks([accountId])
+          Automation.clearActiveChecks([accountId])
         }
       }
 

@@ -3,7 +3,7 @@ import { z } from 'zod'
 export const storefrontCatalogSchema = z.object({
   refreshIntervalHrs: z.number(),
   dailyPurchaseHrs: z.number(),
-  expiration: z.string().datetime(),
+  expiration: z.iso.datetime(),
   storefronts: z.array(
     z.object({
       name: z.union([
@@ -38,7 +38,7 @@ export const storefrontCatalogSchema = z.object({
                 z.string().and(z.object({})),
                 z.enum(['PercentOff', 'Strikethrough']).optional(),
               ]),
-              saleExpiration: z.string().datetime(),
+              saleExpiration: z.iso.datetime(),
               basePrice: z.number(),
             })
           ),
@@ -48,7 +48,18 @@ export const storefrontCatalogSchema = z.object({
           monthlyLimit: z.number(),
           refundable: z.boolean(),
           // appStoreId: z.array(z.string()),
-          // requirements: z.array(z.unknown()),
+          requirements: z
+            .array(
+              z.object({
+                requirementType: z.enum([
+                  'DenyOnFulfillment',
+                  'RequireFulfillment',
+                ]),
+                requiredId: z.string(),
+                minQuantity: z.number(),
+              })
+            )
+            .optional(),
           meta: z
             .object({
               PurchaseLimitingEventId: z.string(),

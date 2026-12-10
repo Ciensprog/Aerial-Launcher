@@ -56,6 +56,12 @@ export function detectGamePath(): Promise<{
   return ipcRenderer.invoke(ElectronAPIEventKeys.SettingsDetectPath)
 }
 
+export function updateHelperAccount(helperAccountId: string) {
+  ipcRenderer.send(ElectronAPIEventKeys.UpdateSettings, {
+    helperAccountId,
+  })
+}
+
 /**
  * Tags
  */

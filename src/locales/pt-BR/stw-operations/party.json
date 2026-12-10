@@ -6,20 +6,19 @@
     "notifications": {
       "success": "{{total}} usuário(s) expulso(s)",
       "nothing": "Nenhum usuário foi expulso"
-    }
+    },
+    "title": "Expulsar todos do grupo",
+    "description": "O líder expulsa todos da missão e depois sai também, usando a conta Helper (se houver uma configurada)."
   },
   "leave": {
     "form": {
       "submit-button": "Sair do Grupo"
-    }
-  },
-  "claim": {
-    "title": "Coletar recompensas após sair da missão",
-    "form": {
-      "submit-button": "Coletar Recompensas"
     },
+    "title": "Sair do grupo",
+    "description": "Apenas sai do grupo. Se a conta estiver em uma missão, ela continua nela.",
     "notifications": {
-      "success": "Recompensas coletadas"
+      "success": "{{total}} conta(s) saíram do grupo",
+      "nothing": "Nenhuma conta saiu do grupo"
     }
   },
   "friends": {
@@ -55,10 +54,23 @@
         "sent_one": "{{count}} solicitação de amizade foi enviada",
         "sent_other": "{{count}} solicitações de amizade foram enviadas"
       }
-    }
+    },
+    "title": "Convites"
   },
   "note": {
     "title": "Nota:",
     "description": "Se você encontrar algum bug ou problema com esses recursos, pode reportar no servidor do Discord. Ou pode considerar contribuir, se quiser."
+  },
+  "leave-mission": {
+    "title": "Sair da missão",
+    "description": "Tira a conta da missão e a leva de volta ao lobby, sozinha, usando a conta Helper. Funciona sozinho ou em grupo, sem afetar os outros membros.",
+    "no-helper": "Configure uma conta Helper no Automação para usar esta opção.",
+    "form": {
+      "submit-button": "Sair da Missão"
+    },
+    "notifications": {
+      "success": "{{total}} conta(s) saíram da missão",
+      "nothing": "Nenhuma conta saiu da missão"
+    }
   }
 }

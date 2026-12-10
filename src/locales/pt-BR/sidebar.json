@@ -5,7 +5,7 @@
   "stw-operations": {
     "title": "Operações STW",
     "options": {
-      "auto-kick": "Auto-expulsar",
+      "auto-kick": "Automação",
       "taxi-service": "Serviço de Táxi",
       "party": "Grupo",
       "save-quests": "Salvar Missões",
@@ -14,7 +14,9 @@
       "xp-boosts": "Impulsos de XP",
       "auto-pin-urns": "Fixar Urnas Automaticamente",
       "auto-llamas": "Lhamas Automáticas",
-      "unlock": "Desbloquear Recompensas dos Escudos"
+      "unlock": "Desbloquear Recompensas dos Escudos",
+      "custom-status": "Status Personalizado",
+      "stw-shop": "Loja STW"
     },
     "auto-kick-status": {
       "issue": "Problema",
@@ -34,7 +36,8 @@
     "title": "Modo Avançado",
     "options": {
       "matchmaking-track": "Rastreamento de Partidas",
-      "world-info": "Informações do Mundo"
+      "world-info": "Informações do Mundo",
+      "account-inspector": "Inspetor de Contas"
     }
   },
   "accounts": {

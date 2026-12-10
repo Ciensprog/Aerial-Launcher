@@ -1,8 +1,12 @@
 {
   "description": "選択したアカウントのデイリークエストを取得し、リロールを管理します。",
+  "select-accounts": {
+    "title": "アカウントを選択"
+  },
   "form": {
     "submit-button": "デイリークエストを読み込む",
-    "replace-button": "交換する"
+    "replace-button": "交換する",
+    "claim-button": "デイリークエストを受け取る"
   },
   "list": {
     "description": "選択したアカウントの有効なデイリークエスト。",
@@ -16,7 +20,25 @@
   },
   "notifications": {
     "rerolled": "デイリークエストを交換しました。",
-    "failed": "デイリークエストの交換に失敗しました。"
+    "failed": "デイリークエストの交換に失敗しました。",
+    "claimed": "{{count}} 件のアカウントでデイリークエストを受け取りました。"
+  },
+  "automation": {
+    "title": "自動タスク",
+    "description": "上で選択したアカウントに対して、毎日のリセット時 (00:00 UTC) に実行されます。",
+    "auto-claim": "自動デイリー",
+    "auto-replace": "自動入れ替え",
+    "replace-list": "入れ替えるデイリークエスト",
+    "remove": "削除",
+    "pin-note": "入れ替え対象でないデイリークエストは、ゲーム内で自動的にピン留めされます。",
+    "sections": {
+      "scouting": "偵察",
+      "destroy": "破壊",
+      "extermination": "殲滅",
+      "specialist": "スペシャリスト",
+      "survivors": "サバイバー",
+      "others": "その他"
+    }
   },
   "quests": {
     "daily_destroyarcademachines": "デイリー破壊(アーケード機)",

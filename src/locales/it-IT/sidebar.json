@@ -5,7 +5,7 @@
   "stw-operations": {
     "title": "Operazioni STW",
     "options": {
-      "auto-kick": "Auto-caccia",
+      "auto-kick": "Automazione",
       "taxi-service": "Servizio Taxi",
       "party": "Party",
       "save-quests": "Salva Sfide",
@@ -14,7 +14,9 @@
       "xp-boosts": "Incrementi PE",
       "auto-pin-urns": "Auto-fissa Rovine",
       "auto-llamas": "Auto-lama",
-      "unlock": "Sblocca Ricompense SSD"
+      "unlock": "Sblocca Ricompense SSD",
+      "custom-status": "Stato Personalizzato",
+      "stw-shop": "Negozio STW"
     },
     "auto-kick-status": {
       "issue": "Errore",
@@ -34,7 +36,8 @@
     "title": "Modalità Avanzata",
     "options": {
       "matchmaking-track": "Traccia Matchmaking",
-      "world-info": "World Info"
+      "world-info": "World Info",
+      "account-inspector": "Ispettore Account"
     }
   },
   "accounts": {

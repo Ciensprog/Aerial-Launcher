@@ -31,11 +31,19 @@ export function useCurrentActions({
   const { selected } = useGetSelectedAccount()
   const { players } = useMatchmakingPlayersPath()
 
-  const options: Array<ComboboxOption> = players.map((player) => ({
-    keywords: [player.displayName, player.id],
-    label: player.displayName,
-    value: player.id,
-  }))
+  const options: Array<ComboboxOption> = players.map((player) => {
+    const label =
+      player.displayName ??
+      player.externalAuths?.xbl?.externalDisplayName ??
+      player.externalAuths?.psn?.externalDisplayName ??
+      player.id
+
+    return {
+      keywords: [label, player.id],
+      label,
+      value: player.id,
+    }
+  })
 
   useEffect(() => {
     const listener = window.electronAPI.notificationMatchmakingSaveFile(

@@ -349,12 +349,18 @@ export class WorldInfoManager {
    * device auth doesn't leave the home tab empty
    */
   private static readonly maxAccountAttempts = 3
+  private static lastValidWorldInfo: unknown = null
+  private static proxyActive = false
 
-  private static async request() {
-    // Since late 2026 Epic rejects client-credentials tokens on /world/info
-    // (403 errors.com.epicgames.fortnite.client_token.forbidden: "Client
-    // credentials must hold dedicated-server permission"), so the home tab
-    // got an empty world info. Request it with a logged-in account instead.
+  public static setProxyActive(active: boolean) {
+    WorldInfoManager.proxyActive = active
+  }
+
+  public static async request() {
+    if (WorldInfoManager.proxyActive && WorldInfoManager.lastValidWorldInfo) {
+      return WorldInfoManager.lastValidWorldInfo
+    }
+
     const accounts = await WorldInfoManager.getAccountsForRequest()
 
     for (const account of accounts.slice(
@@ -371,6 +377,7 @@ export class WorldInfoManager {
         const data = await WorldInfoManager.fetchWorldInfo(accessToken)
 
         if (data) {
+          WorldInfoManager.lastValidWorldInfo = data
           return data
         }
       } catch (error) {
@@ -381,8 +388,6 @@ export class WorldInfoManager {
       }
     }
 
-    // Fallback (no accounts added yet, or every account failed): keep the
-    // old anonymous request in case Epic restores access for it
     try {
       const accessToken = await createAccessTokenUsingClientCredentials({
         authorization: defaultFortniteClient.use.auth,
@@ -394,6 +399,7 @@ export class WorldInfoManager {
         )
 
         if (data) {
+          WorldInfoManager.lastValidWorldInfo = data
           return data
         }
       }
@@ -402,6 +408,10 @@ export class WorldInfoManager {
         '[WorldInfo] Request failed using client credentials:',
         WorldInfoManager.describeError(error),
       )
+    }
+
+    if (WorldInfoManager.lastValidWorldInfo) {
+      return WorldInfoManager.lastValidWorldInfo
     }
 
     return defaultWorldInfo
@@ -423,10 +433,6 @@ export class WorldInfoManager {
     return worldInfoResponse.data
   }
 
-  /**
-   * The renderer asks for world info on mount, which can happen before it
-   * asked the main process to load accounts, so read the file if needed
-   */
   private static async getAccountsForRequest(): Promise<Array<AccountData>> {
     const loaded = [...AccountsManager.getAccounts().values()]
 

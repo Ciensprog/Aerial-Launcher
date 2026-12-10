@@ -6,20 +6,19 @@
     "notifications": {
       "success": "Cacciati {{total}} giocatore/i",
       "nothing": "Nessun giocatore cacciato"
-    }
+    },
+    "title": "Caccia tutto il party",
+    "description": "Il leader caccia tutti dalla missione e poi esce anche lui, usando l'account Helper (se configurato)."
   },
   "leave": {
     "form": {
       "submit-button": "Esci Dal Party"
-    }
-  },
-  "claim": {
-    "title": "Reclama ricompense dopo esser uscito",
-    "form": {
-      "submit-button": "Reclama Ricompense"
     },
+    "title": "Esci dal party",
+    "description": "Esce solo dal party. Se l'account è in una missione, ci resta dentro.",
     "notifications": {
-      "success": "Ricompense reclamate"
+      "success": "{{total}} account ha/hanno lasciato il party",
+      "nothing": "Nessun account ha lasciato il party"
     }
   },
   "friends": {
@@ -55,10 +54,23 @@
         "sent_one": "È stata inviata {{count}} richiesta di amicizia",
         "sent_other": "Sono state inviate {{count}} richieste di amicizia"
       }
-    }
+    },
+    "title": "Inviti"
   },
   "note": {
     "title": "Nota:",
     "description": "Se riscontri bug o problemi con queste funzioni puoi segnalarli nel server Discord. Oppure puoi valutare di contribuire, se ti va."
+  },
+  "leave-mission": {
+    "title": "Abbandona missione",
+    "description": "Porta l'account fuori dalla missione e lo riporta da solo alla lobby, usando l'account Helper. Funziona da solo o in un party, senza influire sugli altri membri.",
+    "no-helper": "Configura un account Helper in Automazione per usare questa opzione.",
+    "form": {
+      "submit-button": "Abbandona Missione"
+    },
+    "notifications": {
+      "success": "{{total}} account ha/hanno abbandonato la missione",
+      "nothing": "Nessun account ha abbandonato la missione"
+    }
   }
 }

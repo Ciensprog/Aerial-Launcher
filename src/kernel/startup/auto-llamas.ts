@@ -304,7 +304,6 @@ export class ProcessAutoLlamas {
             return
           }
 
-          // eslint-disable-next-line no-constant-condition
           while (true) {
             let success = true
 
@@ -414,7 +413,7 @@ export class ProcessAutoLlamas {
               })
               const totalPurchases =
                 mainProfile.data.profileChanges[0]?.profile.stats
-                  .attributes.daily_purchases.purchaseList[
+                  .attributes.daily_purchases?.purchaseList?.[
                   llama.offerId
                 ] ?? 0
               const dailyLimit =
@@ -535,7 +534,7 @@ export class ProcessAutoLlamas {
     })
     const purchaseList =
       mainProfile.data.profileChanges?.[0]?.profile.stats.attributes
-        .daily_purchases.purchaseList ?? {}
+        .daily_purchases?.purchaseList ?? {}
     const purchaseTotals = { ...purchaseList }
 
     for (const llama of freeLlamas) {

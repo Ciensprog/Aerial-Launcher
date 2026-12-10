@@ -1,8 +1,12 @@
 {
   "description": "Fetch daily quests and manage rerolls for the selected accounts.",
+  "select-accounts": {
+    "title": "Select Accounts"
+  },
   "form": {
     "submit-button": "Load Daily Quests",
-    "replace-button": "Replace"
+    "replace-button": "Replace",
+    "claim-button": "Claim Daily Quest"
   },
   "list": {
     "description": "Active daily quests for the selected accounts.",
@@ -16,7 +20,25 @@
   },
   "notifications": {
     "rerolled": "Daily quest has been replaced.",
-    "failed": "Failed to replace daily quest."
+    "failed": "Failed to replace daily quest.",
+    "claimed": "Daily quest claimed on {{count}} account(s)."
+  },
+  "automation": {
+    "title": "Automated Task",
+    "description": "Runs every day at the daily reset (00:00 UTC) for the accounts selected above.",
+    "auto-claim": "Auto-Daily",
+    "auto-replace": "Auto-Replace",
+    "replace-list": "Daily quests to replace",
+    "remove": "Remove",
+    "pin-note": "Daily quests that are not set to be replaced are pinned in game automatically.",
+    "sections": {
+      "scouting": "Scouting",
+      "destroy": "Destroy",
+      "extermination": "Extermination",
+      "specialist": "Specialist",
+      "survivors": "Survivors",
+      "others": "Others"
+    }
   },
   "quests": {
     "daily_destroyarcademachines": "Daily Destroy (Arcade Machines)",

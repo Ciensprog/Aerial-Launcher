@@ -1,8 +1,12 @@
 {
   "description": "获取所选账户的每日任务并管理重Roll。",
+  "select-accounts": {
+    "title": "选择账号"
+  },
   "form": {
     "submit-button": "加载每日任务",
-    "replace-button": "替换"
+    "replace-button": "替换",
+    "claim-button": "领取每日任务"
   },
   "list": {
     "description": "所选账户的活跃每日任务。",
@@ -16,7 +20,25 @@
   },
   "notifications": {
     "rerolled": "每日任务已替换。",
-    "failed": "替换每日任务失败。"
+    "failed": "替换每日任务失败。",
+    "claimed": "已为 {{count}} 个账号领取每日任务。"
+  },
+  "automation": {
+    "title": "自动任务",
+    "description": "每天在每日重置时 (00:00 UTC) 为上方选择的账号运行。",
+    "auto-claim": "自动每日",
+    "auto-replace": "自动替换",
+    "replace-list": "要替换的每日任务",
+    "remove": "移除",
+    "pin-note": "未设置为替换的每日任务会在游戏中自动置顶。",
+    "sections": {
+      "scouting": "侦察",
+      "destroy": "破坏",
+      "extermination": "歼灭",
+      "specialist": "专家",
+      "survivors": "幸存者",
+      "others": "其他"
+    }
   },
   "quests": {
     "daily_destroyarcademachines": "每日摧毁(街机)",

@@ -44,7 +44,7 @@ const information: Array<{
   {
     url: 'https://discord.gg/XbGSTuXZdy',
     text: 'ML Corp',
-    imageUrl: images['aerial-ml-corp'],
+    imageUrl: images['ml-corp'],
   },
 ]
 

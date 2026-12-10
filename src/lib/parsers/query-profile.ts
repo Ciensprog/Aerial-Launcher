@@ -97,3 +97,47 @@ export function extractCommanderLevel(value?: MCPQueryProfileChanges) {
 
   return result
 }
+
+/**
+ * Commander progress used by Auto-Kick: the game updates it when a mission
+ * ends (win or loss). Past level 310 `level` stays put but `xp` and
+ * `rewards_claimed_post_max_level`/`xp_overflow` keep moving, so all of them are combined.
+ */
+export function extractCommanderProgress(value?: MCPQueryProfileChanges | null) {
+  const attributes = value?.profile?.stats?.attributes
+
+  const level = Number(attributes?.level ?? 0)
+  const xp = Number(attributes?.xp ?? 0)
+  const xpOverflow = Number(attributes?.xp_overflow ?? 0)
+  const postMaxLevel = Number(attributes?.rewards_claimed_post_max_level ?? 0)
+  const rawMatchesPlayed: unknown = attributes?.matches_played
+  const matchesPlayed =
+    rawMatchesPlayed === undefined || rawMatchesPlayed === null
+      ? null
+      : Number(rawMatchesPlayed)
+  const hasMatchesPlayed =
+    matchesPlayed !== null && Number.isFinite(matchesPlayed)
+
+  return {
+    level,
+    xp,
+    xpOverflow,
+    postMaxLevel,
+    matchesPlayed: hasMatchesPlayed ? matchesPlayed : null,
+    // Verified in game: `xp` moves when a mission ends; at level 310 `xp`
+    // stops and `xp_overflow` moves instead. `level` is included because
+    // `xp` resets on level up.
+    signature: `${level}:${xp}:${xpOverflow}`,
+    /**
+     * What Auto-Kick compares. `xp` also moves mid-mission (every in-game
+     * day shows an XP summary), so `matches_played` is preferred: it only
+     * changes when a match ends. Falls back to the XP signature if the
+     * profile does not have it.
+     */
+    kickSource: hasMatchesPlayed ? ('matches_played' as const) : ('xp' as const),
+    kickSignal: hasMatchesPlayed
+      ? `mp:${matchesPlayed}`
+      : `xp:${level}:${xp}:${xpOverflow}`,
+    available: attributes !== undefined && attributes !== null,
+  }
+}
