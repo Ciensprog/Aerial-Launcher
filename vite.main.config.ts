@@ -36,8 +36,10 @@ export default defineConfig((env) => {
     plugins: [pluginHotRestart('restart')],
     define,
     resolve: {
-      // Load the Node.js entry.
-      mainFields: ['module', 'jsnext:main', 'jsnext'],
+      // Load the Node.js entry of bundled dependencies (axios, ws...
+      // have browser builds that do not work in the main process).
+      conditions: ['node', 'import', 'module', 'require', 'default'],
+      mainFields: ['module', 'jsnext:main', 'jsnext', 'main'],
     },
   }
 
