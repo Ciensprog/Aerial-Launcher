@@ -5,7 +5,7 @@ import { GitHubLogoIcon } from '@radix-ui/react-icons'
 import { Link } from '@tanstack/react-router'
 import { Copyright } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { forwardRef, Fragment } from 'react'
+import { forwardRef, Fragment, useEffect, useState } from 'react'
 
 import packageJson from '../../../package.json'
 
@@ -54,6 +54,8 @@ export function SidebarMenu({
   const accounts = useAccountListStore((state) => state.accounts)
   const { status } = useGetAutomationDataStatus()
   const { status: tsStatus } = useGetTaxiServiceDataStatus()
+  const [customStatusActive, setCustomStatusActive] = useState(false)
+
   const { getMenuOptionVisibility } =
     useCustomizableMenuSettingsVisibility()
   const sidebarOrder = useAppearanceStore((state) => state.sidebarOrder)
@@ -64,6 +66,27 @@ export function SidebarMenu({
   const total = Object.keys(accounts).length
   const areThereAccounts = total > 0
   const totalInText = numberWithCommaSeparator(total)
+
+  useEffect(() => {
+    window.electronAPI
+      .customStatusGetState()
+      .then((snapshot) =>
+        setCustomStatusActive(
+          Object.values(snapshot.accounts).some(
+            (item) => item.status === AutomationStatusType.LISTENING,
+          ),
+        ),
+      )
+      .catch(() => {})
+
+    return window.electronAPI.onCustomStatusUpdated((snapshot) => {
+      setCustomStatusActive(
+        Object.values(snapshot.accounts).some(
+          (item) => item.status === AutomationStatusType.LISTENING,
+        ),
+      )
+    })
+  }, [total])
 
   const goToPage = () => {
     onOpenChange?.(false)
@@ -159,6 +182,21 @@ export function SidebarMenu({
                     </Link>
                   </li>
                 )}
+        {getMenuOptionVisibility('stwShop') && (
+        <li className="item">
+          <Link
+            to="/stw-operations/stw-shop"
+            className={cn(currentClassNameHover)}
+            activeProps={{
+            className: cn(activeClassName),
+            }}
+            onClick={goToPage}
+          onAuxClick={whatIsThis()}
+            >
+          {t('stw-operations.options.stw-shop')}
+          </Link>
+        </li>
+        )}
                 {getMenuOptionVisibility('taxiService') && (
                   <li className="item">
                     <Link
@@ -193,6 +231,28 @@ export function SidebarMenu({
                       </span>
                     </Link>
                   </li>
+                )}
+                {getMenuOptionVisibility('customStatus') && (
+        <li className="item">
+                  <Link
+                    to="/stw-operations/custom-status"
+                    className={cn(currentClassNameHover)}
+                    activeProps={{
+                      className: cn(activeClassName),
+                    }}
+                    onClick={goToPage}
+                    onAuxClick={whatIsThis()}
+                  >
+                    <span className="flex flex-wrap gap-x-2 gap-y-0.5 items-center">
+                      {t('stw-operations.options.custom-status')}
+                      {customStatusActive && (
+                        <span className="border flex font-bold items-center leading-none px-2 rounded text-[0.65rem] uppercase border-green-600 text-green-600">
+                          {t('stw-operations.auto-kick-status.active')}
+                        </span>
+                      )}
+                    </span>
+                  </Link>
+                </li>
                 )}
                 {getMenuOptionVisibility('party') && (
                   <li className="item">
@@ -491,6 +551,26 @@ export function SidebarMenu({
                     </Link>
                   </li>
                 )}
+                {getMenuOptionVisibility('accountInspector') && (
+                <li className="item">
+                  <Link
+                    to="/advanced-mode/account-inspector"
+                    className={cn({
+                      [currentClassNameHover]: areThereAccounts,
+                      'cursor-not-allowed opacity-60': !areThereAccounts,
+                    })}
+                    activeProps={{
+                      className: cn({
+                        [activeClassName]: areThereAccounts,
+                      }),
+                    }}
+                    onClick={goToPage}
+                    disabled={!areThereAccounts}
+                  >
+                    {t('advanced-mode.options.account-inspector')}
+                  </Link>
+                </li>
+                )}
                 {getMenuOptionVisibility('worldInfo') && (
                   <li className="item">
                     <Link
@@ -688,7 +768,7 @@ export function SidebarMenu({
             >
               <a href="https://discord.gg/XbGSTuXZdy">
                 <img
-                  src={images['aerial-ml-corp']}
+                  src={images['ml-corp']}
                   className="flex-shrink-0 -ml-0.5 size-5"
                   alt="icon"
                 />

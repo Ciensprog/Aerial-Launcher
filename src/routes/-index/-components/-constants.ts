@@ -82,7 +82,7 @@ export const defaultEmptyMessage: EmptyMessage = {
   text: 'missions',
 }
 export const defaultEmptyVBucksMessage: EmptyMessage = {
-  icon: assets('images/random/pensive-cowboy.png'),
+  icon: assets('pensive-cowboy'),
   probability: 1,
   isDefault: true,
   text: 'vbucks',

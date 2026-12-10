@@ -1,8 +1,12 @@
 {
   "description": "Buscar missões diárias e gerenciar novas tentativas para as contas selecionadas.",
+  "select-accounts": {
+    "title": "Selecionar Contas"
+  },
   "form": {
     "submit-button": "Carregar Missões Diárias",
-    "replace-button": "Substituir"
+    "replace-button": "Substituir",
+    "claim-button": "Resgatar Missão Diária"
   },
   "list": {
     "description": "Missões diárias ativas para as contas selecionadas.",
@@ -16,7 +20,25 @@
   },
   "notifications": {
     "rerolled": "A missão diária foi substituída.",
-    "failed": "Falha ao substituir a missão diária."
+    "failed": "Falha ao substituir a missão diária.",
+    "claimed": "Missão diária resgatada em {{count}} conta(s)."
+  },
+  "automation": {
+    "title": "Tarefas Automáticas",
+    "description": "É executado todos os dias no reset diário (00:00 UTC) para as contas selecionadas acima.",
+    "auto-claim": "Auto-Diária",
+    "auto-replace": "Auto-Substituição",
+    "replace-list": "Missões diárias para substituir",
+    "remove": "Remover",
+    "pin-note": "As missões diárias que não estão marcadas para substituição são fixadas automaticamente no jogo.",
+    "sections": {
+      "scouting": "Exploração",
+      "destroy": "Destruição",
+      "extermination": "Extermínio",
+      "specialist": "Especialista",
+      "survivors": "Sobreviventes",
+      "others": "Outras"
+    }
   },
   "quests": {
     "daily_destroyarcademachines": "Destruição Diária (Máquinas de Fliperama)",

@@ -21,23 +21,34 @@ import {
   ServiceEvent,
 } from '../../../config/fortnite/events'
 
+const DEBUG_XMPP_LOGS = false
+
 export class AccountService {
   private _accountId: string
   private account: AccountData
+  private _loadRosterOnBind: boolean
 
   private _activeEvents: Array<string> = []
   private _event: EventEmitter
 
   private connection: XMPP.Agent
 
-  constructor(config: { accessToken: string; account: AccountData }) {
+  constructor(config: {
+    accessToken: string
+    account: AccountData
+    platform?: string
+    autoConnect?: boolean
+    loadRosterOnBind?: boolean
+  }) {
     this._accountId = config.account.accountId
     this.account = config.account
+    this._loadRosterOnBind = Boolean(config.loadRosterOnBind)
     this._event = new EventEmitter()
 
     const resourceHash = NodeCrypto.randomBytes(16)
       .toString('hex')
       .toUpperCase()
+    const platform = config.platform ?? 'WIN'
     const serverUrl = 'prod.ol.epicgames.com'
 
     this.connection = XMPP.createClient({
@@ -52,7 +63,7 @@ export class AccountService {
         username: this.account.accountId,
         password: config.accessToken,
       },
-      resource: `V2:Fortnite:WIN::${resourceHash}`,
+      resource: `V2:Fortnite:${platform}::${resourceHash}`,
     })
 
     this.connection.enableKeepAlive({
@@ -61,6 +72,12 @@ export class AccountService {
 
     this.initEvents()
 
+    if (config.autoConnect !== false) {
+      this.connect()
+    }
+  }
+
+  connect() {
     this.connection.connect()
   }
 
@@ -103,11 +120,101 @@ export class AccountService {
     })
   }
 
+  sendCustomPresence(
+    status: string,
+    onlineType: 'online' | 'away' | 'dnd' = 'online',
+  ) {
+    const show =
+      onlineType === 'away'
+        ? 'away'
+        : onlineType === 'dnd'
+          ? 'dnd'
+          : undefined
+
+    return this.connection.sendPresence({
+      status: JSON.stringify({
+        Status: status || 'Battle Royale Lobby',
+        bIsPlaying: true,
+        bIsJoinable: false,
+        bHasVoiceSupport: false,
+        SessionId: '',
+        ProductName: 'Fortnite',
+        Properties: {
+          FortBasicInfo_j: {
+            homeBaseRating: 0,
+          },
+          FortLFG_I: '0',
+          FortPartySize_i: 1,
+          FortSubGame_i: 1,
+          InUnjoinableMatch_b: false,
+          FortGameplayStats_j: {
+            state: '',
+            playlist: 'None',
+            numKills: 0,
+            bFellToDeath: false,
+          },
+        },
+      }),
+      to: undefined,
+      ...(show ? { show } : {}),
+    })
+  }
+
+  sendMinimalPresence(
+    status: string,
+    onlineType: 'online' | 'away' = 'online',
+    useFutureTimestamp = false,
+  ) {
+    if (!this.connection?.sessionStarted) {
+      throw new Error('xmpp_connection_not_started')
+    }
+
+    return this.connection.sendPresence({
+      status: JSON.stringify({
+        Status: status,
+        bIsPlaying: false,
+        bIsJoinable: false,
+      }),
+      show: onlineType === 'away' ? 'away' : undefined,
+      ...(useFutureTimestamp
+        ? { delay: { timestamp: new Date('9999-12-31T23:59:59.999Z') } }
+        : {}),
+    })
+  }
+
+  resetMinimalPresence() {
+    if (!this.connection?.sessionStarted) {
+      throw new Error('xmpp_connection_not_started')
+    }
+
+    return this.connection.sendPresence({
+      status: JSON.stringify({
+        Status: '',
+        bIsPlaying: false,
+        bIsJoinable: false,
+      }),
+    })
+  }
+
   destroy() {
     this.emit(ServiceEvent.DESTROY)
 
-    this.connection.disconnect()
     this.connection.removeAllListeners()
+    /**
+     * If the socket is still connecting, ws reports "WebSocket was closed
+     * before the connection was established". Nothing to handle: we are
+     * closing it on purpose.
+     */
+    const emitter = this.connection as unknown as NodeJS.EventEmitter
+
+    emitter.on('error', () => {})
+
+    try {
+      this.connection.disconnect()
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    } catch (error) {
+      //
+    }
 
     this._activeEvents = []
     this._event.removeAllListeners()
@@ -138,7 +245,16 @@ export class AccountService {
   }
 
   onceSessionStarted(callback: () => void) {
-    this.checkOrRegisterEvent(ServiceEvent.SESSION_STARTED, callback)
+    if (this.connection.sessionStarted) {
+      callback()
+      return
+    }
+
+    if (!this._activeEvents.includes(ServiceEvent.SESSION_STARTED)) {
+      this._activeEvents.push(ServiceEvent.SESSION_STARTED)
+    }
+
+    this._event.once(ServiceEvent.SESSION_STARTED, callback)
   }
 
   /**
@@ -221,7 +337,65 @@ export class AccountService {
   }
 
   private initEvents() {
+    const boundStartedAt = Date.now()
+    const shortAcc = `${this._accountId.slice(0, 8)}...`
+
+    this.connection.on('session:bound', async () => {
+    
+    if (DEBUG_XMPP_LOGS) {
+      console.log(
+        `[XMPP] acc=${shortAcc} event=session:bound t=+${Date.now() - boundStartedAt}ms`,
+      )}
+
+      if (!this._loadRosterOnBind) {
+        return
+      }
+
+      try {
+        const roster = await this.connection.getRoster()
+    if (DEBUG_XMPP_LOGS) {
+        console.log(
+          `[XMPP] acc=${shortAcc} event=roster_loaded items=${roster.items?.length ?? 0} t=+${Date.now() - boundStartedAt}ms`,
+        )}
+    
+      } catch (error) {
+    if (DEBUG_XMPP_LOGS) {
+        console.warn(
+          `[XMPP] acc=${shortAcc} event=roster_error message=${error instanceof Error ? error.message : 'unknown'}`,
+        )}
+      }
+    })
+
+    this.connection.on('presence', (pres) => {
+      const fromAccountId = pres.from?.split('@')[0]
+      if (fromAccountId !== this._accountId) {
+        return
+      }
+
+      let parsedStatus: string | undefined
+      try {
+        parsedStatus = JSON.parse(pres.status || '').Status
+      } catch {
+        // Ignore non-JSON status payloads
+      }
+
+      const delayStamp =
+        pres.delay?.timestamp instanceof Date
+          ? pres.delay.timestamp.toISOString()
+          : String(pres.delay?.timestamp ?? 'none')
+      
+    if (DEBUG_XMPP_LOGS) {
+      console.log(
+        `[XMPP] acc=${shortAcc} event=own_presence_echo type=${pres.type ?? 'available'} show=${pres.show ?? 'online'} statusLen=${parsedStatus?.length ?? 0} delay=${delayStamp}`,
+      )}
+    })
+
     this.connection.once('session:started', () => {
+    if (DEBUG_XMPP_LOGS) {
+      console.log(
+        `[XMPP] acc=${shortAcc} event=session:started t=+${Date.now() - boundStartedAt}ms`,
+      )}
+    
       this.emit(ServiceEvent.SESSION_STARTED)
     })
 

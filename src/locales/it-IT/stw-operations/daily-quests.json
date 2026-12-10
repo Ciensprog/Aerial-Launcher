@@ -1,8 +1,12 @@
 {
   "description": "Recupera le missioni giornaliere e gestisci i reroll per gli account selezionati.",
+  "select-accounts": {
+    "title": "Seleziona Account"
+  },
   "form": {
     "submit-button": "Carica Missioni Giornaliere",
-    "replace-button": "Sostituisci"
+    "replace-button": "Sostituisci",
+    "claim-button": "Riscatta Missione Giornaliera"
   },
   "list": {
     "description": "Missioni giornaliere attive per gli account selezionati.",
@@ -16,7 +20,25 @@
   },
   "notifications": {
     "rerolled": "La missione giornaliera è stata sostituita.",
-    "failed": "Sostituzione della missione giornaliera fallita."
+    "failed": "Sostituzione della missione giornaliera fallita.",
+    "claimed": "Missione giornaliera riscattata su {{count}} account."
+  },
+  "automation": {
+    "title": "Attività Automatiche",
+    "description": "Viene eseguito ogni giorno al reset giornaliero (00:00 UTC) per gli account selezionati sopra.",
+    "auto-claim": "Auto-Giornaliera",
+    "auto-replace": "Auto-Sostituzione",
+    "replace-list": "Missioni giornaliere da sostituire",
+    "remove": "Rimuovi",
+    "pin-note": "Le missioni giornaliere non impostate per la sostituzione vengono fissate automaticamente nel gioco.",
+    "sections": {
+      "scouting": "Esplorazione",
+      "destroy": "Distruzione",
+      "extermination": "Sterminio",
+      "specialist": "Specialista",
+      "survivors": "Sopravvissuti",
+      "others": "Altre"
+    }
   },
   "quests": {
     "daily_destroyarcademachines": "Distruzione quotidiana (postazioni arcade)",

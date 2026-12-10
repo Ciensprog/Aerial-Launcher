@@ -47,6 +47,8 @@ export const customizableMenuSettingsRelations: Record<
     'autoPinUrns',
     'autoLlamas',
     'unlock',
+    'customStatus',
+    'stwShop',
   ],
   accountManagement: [
     'vbucksInformation',
@@ -55,7 +57,7 @@ export const customizableMenuSettingsRelations: Record<
     'epicGamesSettings',
     'eula',
   ],
-  advancedMode: ['matchmakingTrack', 'worldInfo'],
+  advancedMode: ['matchmakingTrack', 'worldInfo', 'accountInspector'],
   myAccounts: [
     'authorizationCode',
     'exchangeCode',

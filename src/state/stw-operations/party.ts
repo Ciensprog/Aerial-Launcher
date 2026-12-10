@@ -1,5 +1,5 @@
 import type { ComboboxOption } from '../../components/ui/extended/combobox/hooks'
-import type { FriendRecord } from '../../types/friends'
+import type { FriendRecord, InviteTagsRecord } from '../../types/friends'
 
 import { create } from 'zustand'
 
@@ -17,11 +17,33 @@ export type PartyWithClaimState = PartyCommonSelectorState & {
   changeClaimState: (claimState: boolean) => void
 }
 
+export type PartyLeaveState = PartyWithClaimState & {
+  requestInvite: boolean
+
+  changeRequestInvite: (requestInvite: boolean) => void
+}
+
+export type PartyInviteSelectorState = PartyCommonSelectorState & {
+  sender: Array<ComboboxOption>
+  launcherTags: Array<ComboboxOption>
+  inviteTags: Array<ComboboxOption>
+
+  setSender: (sender: Array<ComboboxOption>) => void
+  setLauncherTags: (launcherTags: Array<ComboboxOption>) => void
+  setInviteTags: (inviteTags: Array<ComboboxOption>) => void
+}
+
 export type PartyFriends = {
   friends: FriendRecord
 
   increaseInvitations: (accountIds: Array<string>) => void
   syncFriends: (friends: FriendRecord) => void
+}
+
+export type PartyInviteTagsState = {
+  inviteTagsRecord: InviteTagsRecord
+
+  syncInviteTags: (inviteTags: InviteTagsRecord) => void
 }
 
 export const useClaimRewardsSelectorStore =
@@ -38,24 +60,42 @@ export const useKickAllPartySelectorStore = create<PartyWithClaimState>()(
 
     changeClaimState: (claimState) => set({ claimState }),
     setValue: (value) => set({ value }),
-  })
+  }),
 )
 
 export const useInviteFriendsSelectorStore =
-  create<PartyCommonSelectorState>()((set) => ({
+  create<PartyInviteSelectorState>()((set) => ({
+    sender: [],
+    launcherTags: [],
+    inviteTags: [],
     value: [],
 
+    setSender: (sender) => set({ sender }),
+    setLauncherTags: (launcherTags) => set({ launcherTags }),
+    setInviteTags: (inviteTags) => set({ inviteTags }),
     setValue: (value) => set({ value }),
   }))
 
-export const useLeavePartySelectorStore = create<PartyWithClaimState>()(
+export const useLeaveMissionSelectorStore = create<PartyWithClaimState>()(
   (set) => ({
     claimState: false,
     value: [],
 
     changeClaimState: (claimState) => set({ claimState }),
     setValue: (value) => set({ value }),
-  })
+  }),
+)
+
+export const useLeavePartySelectorStore = create<PartyLeaveState>()(
+  (set) => ({
+    claimState: false,
+    requestInvite: false,
+    value: [],
+
+    changeClaimState: (claimState) => set({ claimState }),
+    changeRequestInvite: (requestInvite) => set({ requestInvite }),
+    setValue: (value) => set({ value }),
+  }),
 )
 
 export const usePartyFriendsStore = create<PartyFriends>()((set, get) => ({
@@ -90,7 +130,7 @@ export const usePartyFriendsStore = create<PartyFriends>()((set, get) => ({
   syncFriends: (newList) => {
     const newValue = Object.entries(newList)
       .toSorted(([, itemA], [, itemB]) =>
-        localeCompareForSorting(itemA.displayName, itemB.displayName)
+        localeCompareForSorting(itemA.displayName, itemB.displayName),
       )
       .reduce((accumulator, [accountId, data]) => {
         accumulator[accountId] = data
@@ -101,3 +141,24 @@ export const usePartyFriendsStore = create<PartyFriends>()((set, get) => ({
     set({ friends: newValue })
   },
 }))
+
+export const usePartyInviteTagsStore = create<PartyInviteTagsState>()(
+  (set) => ({
+    inviteTagsRecord: {},
+
+    syncInviteTags: (newTags) => {
+      const ordered = Object.entries(newTags)
+        .toSorted(([tagA], [tagB]) => localeCompareForSorting(tagA, tagB))
+        .reduce((accumulator, [tagName, entry]) => {
+          accumulator[tagName] = {
+            color: entry.color ?? null,
+            members: entry.members ?? [],
+          }
+
+          return accumulator
+        }, {} as InviteTagsRecord)
+
+      set({ inviteTagsRecord: ordered })
+    },
+  }),
+)

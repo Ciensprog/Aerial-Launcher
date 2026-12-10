@@ -1,4 +1,8 @@
 import type {
+  SaveWorldInfoData,
+  WorldInfoFileData,
+} from '../types/data/advanced-mode/world-info'
+import type {
   AccountBasicInfo,
   AccountData,
   AccountDataList,
@@ -8,27 +12,32 @@ import type {
 import type { AlertsDoneSearchPlayerConfig } from '../types/alerts'
 import type { AuthenticationByDeviceProperties } from '../types/authentication'
 import type { AutomationServiceActionConfig } from '../types/automation'
-import type {
-  SaveWorldInfoData,
-  WorldInfoFileData,
-} from '../types/data/advanced-mode/world-info'
+import type { DailyQuestsAutomationConfig } from '../types/daily-quests'
 import type { GroupRecord } from '../types/groups'
 import type { CustomizableMenuSettings, Settings } from '../types/settings'
 import type { TagRecord } from '../types/tags'
 import type { TaxiServiceServiceActionConfig } from '../types/taxi-service'
+import type { InviteTagsRecord } from '../types/friends'
 import type {
   XPBoostsConsumePersonalData,
   XPBoostsConsumeTeammateData,
   XPBoostsSearchUserConfig,
 } from '../types/xpboosts'
 
-import dayjs from 'dayjs'
+import type {
+  CustomStatusBackend,
+  CustomStatusOnlineType,
+  CustomStatusPlatform,
+  CustomStatusUpdatePatch,
+} from '../types/custom-status'
+
+import path from 'node:path'
 import localizedFormat from 'dayjs/plugin/localizedFormat'
 import relativeTime from 'dayjs/plugin/relativeTime'
 import timezone from 'dayjs/plugin/timezone'
 import utc from 'dayjs/plugin/utc'
+import dayjs from 'dayjs'
 import { app, BrowserWindow, ipcMain, Menu, shell } from 'electron'
-import path from 'node:path'
 
 import { ElectronAPIEventKeys } from '../config/constants/main-process'
 
@@ -38,24 +47,29 @@ import { Authentication } from './core/authentication'
 import { ClaimRewards } from './core/claim-rewards'
 import { DevicesAuthManager } from './core/devices-auth'
 import { EULATracking } from './core/eula-tracking'
-import { GamesLauncher } from './core/games-launcher'
 import { FortniteLauncher } from './core/launcher'
-import { Manifest } from './core/manifest'
-import { MatchmakingTrack } from './core/matchmaking-track'
+import { GamesLauncher } from './core/games-launcher'
 import {
   MCPClientQuestLogin,
   MCPDailyQuests,
   MCPHomebaseName,
 } from './core/mcp'
+import { MatchmakingTrack } from './core/matchmaking-track'
+import { Manifest } from './core/manifest'
 import { Party } from './core/party'
 import { RedeemCodes } from './core/redeem-codes'
-import { Schedules } from './core/schedules'
 import { Unlock } from './core/unlock'
 import { VBucksInformation } from './core/vbucks-information'
 import { WorldInfoManager } from './core/world-info'
 import { XPBoostsManager } from './core/xpboosts'
+import { Schedules } from './core/schedules'
+import { MainWindow } from './startup/windows/main'
 import { AccountsManager } from './startup/accounts'
+import { HelperManager } from './startup/helper'
+import { AccountInspector } from './core/account-inspector'
 import { Application } from './startup/application'
+import { CustomStatus } from './startup/custom-status'
+import { DailyQuestsAutomation } from './startup/daily-quests'
 import {
   AutoLlamas,
   ProcessAutoLlamas,
@@ -71,10 +85,69 @@ import {
   DevSettingsManager,
   SettingsManager,
 } from './startup/settings'
+
 import { SystemTray } from './startup/system-tray'
 import { TagsManager } from './startup/tags'
 import { TaxiService } from './startup/taxi-service'
-import { MainWindow } from './startup/windows/main'
+import {
+  StwShop,
+  type BuyOfferPayload,
+  type LlamaOpenSettings,
+} from './core/stw-shop'
+
+ipcMain.handle('stw-shop:get-data', async (_event, accountId?: string) => {
+  return StwShop.getData(accountId)
+})
+
+ipcMain.handle(
+  'stw-shop:get-bulk-balances',
+  async (
+    _event,
+    accountIds: string[],
+    activeEventTicketId?: string | null,
+  ) => {
+    return StwShop.getBulkBalances(accountIds, activeEventTicketId)
+  },
+)
+
+ipcMain.handle(
+  'stw-shop:buy-offers',
+  async (_event, accountId: string, offers: BuyOfferPayload[]) => {
+    return StwShop.buyOffers(accountId, offers)
+  },
+)
+
+ipcMain.handle(
+  'stw-shop:buy-offers-bulk',
+  async (_event, accountIds: string[], offers: BuyOfferPayload[]) => {
+    return StwShop.buyOffersBulk(accountIds, offers)
+  },
+)
+
+ipcMain.handle(
+  'stw-shop:open-llamas',
+  async (
+    _event,
+    accountId: string,
+    itemIds: string[] | null,
+    count: number | null,
+    settings?: LlamaOpenSettings,
+  ) => {
+    return StwShop.openLlamas(accountId, itemIds, count, settings)
+  },
+)
+
+ipcMain.handle(
+  'stw-shop:open-llamas-bulk',
+  async (
+    _event,
+    accountIds: string[],
+    settings?: LlamaOpenSettings,
+    allowedGroupKeys?: string[] | null,
+  ) => {
+    return StwShop.openLlamasBulk(accountIds, settings, allowedGroupKeys)
+  },
+)
 
 import {
   AutoLlamasAccountAddParams,
@@ -180,6 +253,73 @@ const gotTheLock = app.requestSingleInstanceLock()
         DataDirectory.matchmakingFilePath,
       )
     })
+	
+    /**
+     * Account Inspector / Helper
+     */
+
+    ipcMain.handle(
+      ElectronAPIEventKeys.AccountInspectorInspect,
+      (_, accountId: string) => AccountInspector.inspect(accountId),
+    )
+    ipcMain.handle(ElectronAPIEventKeys.HelperGetStatus, () =>
+      HelperManager.getStatus(),
+    )
+    ipcMain.handle(
+      ElectronAPIEventKeys.HelperTestSoloExit,
+      (_, accountId: string) => HelperManager.testSoloExit(accountId),
+    )
+    ipcMain.handle(ElectronAPIEventKeys.HelperRestart, async () => {
+      await HelperManager.restart()
+
+      return HelperManager.getStatus()
+    })
+
+	
+	/**
+     * Custom Status
+     */
+    ipcMain.handle('custom-status:get-state', () =>
+      CustomStatus.ensureLoaded(),
+    )
+    ipcMain.handle(
+      'custom-status:add',
+      (
+        _,
+        accountId: string,
+        statusText?: string,
+        onlineType?: CustomStatusOnlineType,
+        platform?: CustomStatusPlatform,
+        autoOverwrite?: boolean,
+        backend?: CustomStatusBackend,
+      ) =>
+        CustomStatus.addAccount(
+          accountId,
+          statusText,
+          onlineType,
+          platform,
+          autoOverwrite,
+          backend,
+        ),
+    )
+    ipcMain.handle('custom-status:remove', (_, accountId: string) =>
+      CustomStatus.removeAccount(accountId),
+    )
+    ipcMain.handle('custom-status:remove-all', () =>
+      CustomStatus.removeAll(),
+    )
+    ipcMain.handle('custom-status:reload', (_, accountIds: Array<string>) =>
+      CustomStatus.reloadAccounts(accountIds),
+    )
+    ipcMain.handle(
+      'custom-status:update-config',
+      (_, accountId: string, patch: CustomStatusUpdatePatch) =>
+        CustomStatus.updateConfig(accountId, patch),
+    )
+	ipcMain.handle(
+      'custom-status:kill-other-sessions',
+      (_, accountId: string) => CustomStatus.killOtherSessions(accountId),
+    )
 
     /**
      * Settings
@@ -198,6 +338,9 @@ const gotTheLock = app.requestSingleInstanceLock()
 
     ipcMain.on(ElectronAPIEventKeys.RequestAccounts, async () => {
       await AccountsManager.load()
+
+      // Persistent solo-kick helper: ready as soon as accounts are known
+      HelperManager.start().catch(() => {})
     })
 
     ipcMain.on(ElectronAPIEventKeys.RequestSettings, async () => {
@@ -225,8 +368,12 @@ const gotTheLock = app.requestSingleInstanceLock()
 
     ipcMain.on(
       ElectronAPIEventKeys.UpdateSettings,
-      async (_, settings: Settings) => {
+      async (_, settings: Partial<Settings>) => {
         await SettingsManager.update(settings)
+
+        if (settings.helperAccountId !== undefined) {
+          HelperManager.start().catch(() => {})
+        }
       },
     )
 
@@ -235,7 +382,7 @@ const gotTheLock = app.requestSingleInstanceLock()
         namespaceId: 'fn',
       })
     })
-
+	
     ipcMain.on(
       ElectronAPIEventKeys.AccountsOrderingSync,
       async (_, accounts: AccountDataRecord) => {
@@ -414,6 +561,26 @@ const gotTheLock = app.requestSingleInstanceLock()
       ElectronAPIEventKeys.DailyQuestReroll,
       async (_, account: AccountData, questId: string) => {
         await MCPDailyQuests.reroll(account, questId)
+        await DailyQuestsAutomation.pin([account])
+      },
+    )
+
+    ipcMain.on(
+      ElectronAPIEventKeys.DailyQuestsClaim,
+      async (_, accounts: Array<AccountData>) => {
+        await MCPClientQuestLogin.claim(accounts)
+        await DailyQuestsAutomation.pin(accounts)
+      },
+    )
+
+    ipcMain.on(ElectronAPIEventKeys.DailyQuestsAutomationLoad, async () => {
+      await DailyQuestsAutomation.load()
+    })
+
+    ipcMain.on(
+      ElectronAPIEventKeys.DailyQuestsAutomationUpdate,
+      async (_, config: Partial<DailyQuestsAutomationConfig>) => {
+        await DailyQuestsAutomation.update(config)
       },
     )
 
@@ -506,8 +673,14 @@ const gotTheLock = app.requestSingleInstanceLock()
         selectedAccounts: AccountList,
         accounts: AccountDataList,
         claimState: boolean,
+        requestInvite?: boolean,
       ) => {
-        await Party.leaveParty(selectedAccounts, accounts, claimState)
+        await Party.leaveParty(
+          selectedAccounts,
+          accounts,
+          claimState,
+          Boolean(requestInvite),
+        )
       },
     )
 
@@ -541,6 +714,35 @@ const gotTheLock = app.requestSingleInstanceLock()
         await Party.removeFriend(data)
       },
     )
+	
+	ipcMain.on(
+      ElectronAPIEventKeys.PartyUpdateFriendAction,
+      async (
+        _,
+        data: {
+          accountId: string
+          nickname: string
+          tags: Array<string>
+        },
+      ) => {
+        await Party.updateFriend(data)
+      },
+    )
+	
+	ipcMain.on(ElectronAPIEventKeys.PartyLoadInviteTags, async () => {
+      await Party.loadInviteTags()
+    })
+
+    ipcMain.on(
+      ElectronAPIEventKeys.PartyUpdateInviteTags,
+      async (_, tags: InviteTagsRecord) => {
+        await Party.updateInviteTags(tags)
+      },
+    )
+
+    ipcMain.on(ElectronAPIEventKeys.PartyOpenInviteTagsFile, async () => {
+      await Party.openInviteTagsFile()
+    })
 
     /**
      * Advanced Mode
@@ -845,13 +1047,13 @@ const gotTheLock = app.requestSingleInstanceLock()
      * Schedules
      */
 
-    /**
-     * Executes in every reset at time: 00:00:10 AM
-     * Hour: 00
-     * Minute: 00
-     * Second: 10
-     */
     Schedules.add({
+      /**
+       * Executes in every reset at time: 00:00:10 AM
+       * Hour: 00
+       * Minute: 00
+       * Second: 10
+       */
       cronTime: '10 0 0 * * *',
       onTick: () => {
         WorldInfoManager.requestForHome().catch(() => {})
@@ -894,22 +1096,11 @@ const gotTheLock = app.requestSingleInstanceLock()
     })
 
     /**
-     * Auto Daily Quests (ClientQuestLogin)
+     * Daily Quests automation: claim and/or replace unwanted daily quests
+     * for the accounts selected in the Daily Quests page
      */
 
-    const runAutoDailyQuests = async () => {
-      const settings = await SettingsManager.getData()
-
-      if (!settings.autoDailyQuests) {
-        return
-      }
-
-      const accounts = AccountsManager.getAccounts()
-
-      if (accounts.size > 0) {
-        MCPClientQuestLogin.save([...accounts.values()])
-      }
-    }
+    const runAutoDailyQuests = () => DailyQuestsAutomation.run()
 
     Schedules.add({
       /**
@@ -934,6 +1125,10 @@ const gotTheLock = app.requestSingleInstanceLock()
       MainWindow.closeApp()
     }
   })
+  
+  app.on('before-quit', () => {
+    void CustomStatus.stopAll()
+  })
 
   app.on('activate', async () => {
     // On OS X it's common to re-create a window in the app when the
@@ -946,3 +1141,4 @@ const gotTheLock = app.requestSingleInstanceLock()
   // In this file you can include the rest of your app's specific main process
   // code. You can also put them in separate files and import them here.
 })()
+

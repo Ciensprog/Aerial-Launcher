@@ -4,6 +4,7 @@
 import { contextBridge } from 'electron'
 
 import * as accountsActions from './preload-actions/accounts'
+import * as accountInspectorActions from './preload-actions/account-inspector'
 import * as alertsActions from './preload-actions/alerts'
 import * as authenticationActions from './preload-actions/authentication'
 import * as autoLlamasActions from './preload-actions/auto-llamas'
@@ -26,9 +27,12 @@ import * as taxiservicesActions from './preload-actions/taxi-service'
 import * as vbucksInformationActions from './preload-actions/vbucks-information'
 import * as xpBoostsActions from './preload-actions/xpboosts'
 import * as worldInfoActions from './preload-actions/world-info'
+import * as stwShopGetData from './preload-actions/stw-shop'
+import * as customStatusActions from './preload-actions/custom-status'
 
 export const availableElectronAPIs = {
   ...accountsActions,
+  ...accountInspectorActions,
   ...alertsActions,
   ...authenticationActions,
   ...autoLlamasActions,
@@ -51,6 +55,9 @@ export const availableElectronAPIs = {
   ...vbucksInformationActions,
   ...xpBoostsActions,
   ...worldInfoActions,
+  ...stwShopGetData,
+  ...customStatusActions,
 } as const
 
 contextBridge.exposeInMainWorld('electronAPI', availableElectronAPIs)
+

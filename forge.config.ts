@@ -20,6 +20,9 @@ const config: ForgeConfig = {
       if (file.startsWith('/node_modules/.vite')) return true
       return !file.startsWith('/.vite') && !file.startsWith('/node_modules')
     },
+    // STW Shop reads assets/data/stw-items.json and indexes assets/images
+    // at runtime (see kernel/core/shop-assets.ts)
+    extraResource: ['assets'],
   },
   rebuildConfig: {},
   makers: [

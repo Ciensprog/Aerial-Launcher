@@ -5,7 +5,7 @@
   "stw-operations": {
     "title": "STW 操作",
     "options": {
-      "auto-kick": "自动踢出",
+      "auto-kick": "自动化",
       "taxi-service": "出租车服务",
       "party": "队伍",
       "save-quests": "保存任务",
@@ -14,7 +14,9 @@
       "xp-boosts": "经验加成",
       "auto-pin-urns": "自动标记宝箱",
       "auto-llamas": "自动羊驼",
-      "unlock": "解锁 SSD 奖励"
+      "unlock": "解锁 SSD 奖励",
+      "custom-status": "自定义状态",
+      "stw-shop": "STW 商店"
     },
     "auto-kick-status": {
       "issue": "未生效",
@@ -34,7 +36,8 @@
     "title": "高级模式",
     "options": {
       "matchmaking-track": "匹配追踪",
-      "world-info": "世界信息"
+      "world-info": "世界信息",
+      "account-inspector": "账号检查器"
     }
   },
   "accounts": {

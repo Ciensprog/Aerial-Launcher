@@ -18,15 +18,18 @@ import { Route as AccountManagementEulaRouteRouteImport } from './routes/account
 import { Route as AccountManagementRedeemCodesRouteRouteImport } from './routes/account-management/redeem-codes/route'
 import { Route as AccountManagementVbucksInformationRouteRouteImport } from './routes/account-management/vbucks-information/route'
 import { Route as AccountsRemoveRouteRouteImport } from './routes/accounts/remove/route'
+import { Route as AdvancedModeAccountInspectorRouteRouteImport } from './routes/advanced-mode/account-inspector/route'
 import { Route as AdvancedModeMatchmakingTrackRouteRouteImport } from './routes/advanced-mode/matchmaking-track/route'
 import { Route as AdvancedModeWorldInfoRouteRouteImport } from './routes/advanced-mode/world-info/route'
 import { Route as InformationCreditsRouteRouteImport } from './routes/information/credits/route'
 import { Route as StwOperationsAutoLlamasRouteRouteImport } from './routes/stw-operations/auto-llamas/route'
 import { Route as StwOperationsAutomationRouteRouteImport } from './routes/stw-operations/automation/route'
+import { Route as StwOperationsCustomStatusRouteRouteImport } from './routes/stw-operations/custom-status/route'
 import { Route as StwOperationsDailyQuestsRouteRouteImport } from './routes/stw-operations/daily-quests/route'
 import { Route as StwOperationsHomebaseNameRouteRouteImport } from './routes/stw-operations/homebase-name/route'
 import { Route as StwOperationsPartyRouteRouteImport } from './routes/stw-operations/party/route'
 import { Route as StwOperationsSaveQuestsRouteRouteImport } from './routes/stw-operations/save-quests/route'
+import { Route as StwOperationsStwShopRouteRouteImport } from './routes/stw-operations/stw-shop/route'
 import { Route as StwOperationsTaxiServiceRouteRouteImport } from './routes/stw-operations/taxi-service/route'
 import { Route as StwOperationsUnlockRouteRouteImport } from './routes/stw-operations/unlock/route'
 import { Route as StwOperationsUrnsRouteRouteImport } from './routes/stw-operations/urns/route'
@@ -83,6 +86,12 @@ const AccountsRemoveRouteRoute = AccountsRemoveRouteRouteImport.update({
   path: '/accounts/remove',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdvancedModeAccountInspectorRouteRoute =
+  AdvancedModeAccountInspectorRouteRouteImport.update({
+    id: '/advanced-mode/account-inspector',
+    path: '/advanced-mode/account-inspector',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AdvancedModeMatchmakingTrackRouteRoute =
   AdvancedModeMatchmakingTrackRouteRouteImport.update({
     id: '/advanced-mode/matchmaking-track',
@@ -112,6 +121,12 @@ const StwOperationsAutomationRouteRoute =
     path: '/stw-operations/automation',
     getParentRoute: () => rootRouteImport,
   } as any)
+const StwOperationsCustomStatusRouteRoute =
+  StwOperationsCustomStatusRouteRouteImport.update({
+    id: '/stw-operations/custom-status',
+    path: '/stw-operations/custom-status',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const StwOperationsDailyQuestsRouteRoute =
   StwOperationsDailyQuestsRouteRouteImport.update({
     id: '/stw-operations/daily-quests',
@@ -133,6 +148,12 @@ const StwOperationsSaveQuestsRouteRoute =
   StwOperationsSaveQuestsRouteRouteImport.update({
     id: '/stw-operations/save-quests',
     path: '/stw-operations/save-quests',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const StwOperationsStwShopRouteRoute =
+  StwOperationsStwShopRouteRouteImport.update({
+    id: '/stw-operations/stw-shop',
+    path: '/stw-operations/stw-shop',
     getParentRoute: () => rootRouteImport,
   } as any)
 const StwOperationsTaxiServiceRouteRoute =
@@ -174,15 +195,18 @@ export interface FileRoutesByFullPath {
   '/account-management/redeem-codes': typeof AccountManagementRedeemCodesRouteRoute
   '/account-management/vbucks-information': typeof AccountManagementVbucksInformationRouteRoute
   '/accounts/remove': typeof AccountsRemoveRouteRoute
+  '/advanced-mode/account-inspector': typeof AdvancedModeAccountInspectorRouteRoute
   '/advanced-mode/matchmaking-track': typeof AdvancedModeMatchmakingTrackRouteRoute
   '/advanced-mode/world-info': typeof AdvancedModeWorldInfoRouteRoute
   '/information/credits': typeof InformationCreditsRouteRoute
   '/stw-operations/auto-llamas': typeof StwOperationsAutoLlamasRouteRoute
   '/stw-operations/automation': typeof StwOperationsAutomationRouteRoute
+  '/stw-operations/custom-status': typeof StwOperationsCustomStatusRouteRoute
   '/stw-operations/daily-quests': typeof StwOperationsDailyQuestsRouteRoute
   '/stw-operations/homebase-name': typeof StwOperationsHomebaseNameRouteRoute
   '/stw-operations/party': typeof StwOperationsPartyRouteRoute
   '/stw-operations/save-quests': typeof StwOperationsSaveQuestsRouteRoute
+  '/stw-operations/stw-shop': typeof StwOperationsStwShopRouteRoute
   '/stw-operations/taxi-service': typeof StwOperationsTaxiServiceRouteRoute
   '/stw-operations/unlock': typeof StwOperationsUnlockRouteRoute
   '/stw-operations/urns': typeof StwOperationsUrnsRouteRoute
@@ -199,15 +223,18 @@ export interface FileRoutesByTo {
   '/account-management/redeem-codes': typeof AccountManagementRedeemCodesRouteRoute
   '/account-management/vbucks-information': typeof AccountManagementVbucksInformationRouteRoute
   '/accounts/remove': typeof AccountsRemoveRouteRoute
+  '/advanced-mode/account-inspector': typeof AdvancedModeAccountInspectorRouteRoute
   '/advanced-mode/matchmaking-track': typeof AdvancedModeMatchmakingTrackRouteRoute
   '/advanced-mode/world-info': typeof AdvancedModeWorldInfoRouteRoute
   '/information/credits': typeof InformationCreditsRouteRoute
   '/stw-operations/auto-llamas': typeof StwOperationsAutoLlamasRouteRoute
   '/stw-operations/automation': typeof StwOperationsAutomationRouteRoute
+  '/stw-operations/custom-status': typeof StwOperationsCustomStatusRouteRoute
   '/stw-operations/daily-quests': typeof StwOperationsDailyQuestsRouteRoute
   '/stw-operations/homebase-name': typeof StwOperationsHomebaseNameRouteRoute
   '/stw-operations/party': typeof StwOperationsPartyRouteRoute
   '/stw-operations/save-quests': typeof StwOperationsSaveQuestsRouteRoute
+  '/stw-operations/stw-shop': typeof StwOperationsStwShopRouteRoute
   '/stw-operations/taxi-service': typeof StwOperationsTaxiServiceRouteRoute
   '/stw-operations/unlock': typeof StwOperationsUnlockRouteRoute
   '/stw-operations/urns': typeof StwOperationsUrnsRouteRoute
@@ -225,15 +252,18 @@ export interface FileRoutesById {
   '/account-management/redeem-codes': typeof AccountManagementRedeemCodesRouteRoute
   '/account-management/vbucks-information': typeof AccountManagementVbucksInformationRouteRoute
   '/accounts/remove': typeof AccountsRemoveRouteRoute
+  '/advanced-mode/account-inspector': typeof AdvancedModeAccountInspectorRouteRoute
   '/advanced-mode/matchmaking-track': typeof AdvancedModeMatchmakingTrackRouteRoute
   '/advanced-mode/world-info': typeof AdvancedModeWorldInfoRouteRoute
   '/information/credits': typeof InformationCreditsRouteRoute
   '/stw-operations/auto-llamas': typeof StwOperationsAutoLlamasRouteRoute
   '/stw-operations/automation': typeof StwOperationsAutomationRouteRoute
+  '/stw-operations/custom-status': typeof StwOperationsCustomStatusRouteRoute
   '/stw-operations/daily-quests': typeof StwOperationsDailyQuestsRouteRoute
   '/stw-operations/homebase-name': typeof StwOperationsHomebaseNameRouteRoute
   '/stw-operations/party': typeof StwOperationsPartyRouteRoute
   '/stw-operations/save-quests': typeof StwOperationsSaveQuestsRouteRoute
+  '/stw-operations/stw-shop': typeof StwOperationsStwShopRouteRoute
   '/stw-operations/taxi-service': typeof StwOperationsTaxiServiceRouteRoute
   '/stw-operations/unlock': typeof StwOperationsUnlockRouteRoute
   '/stw-operations/urns': typeof StwOperationsUrnsRouteRoute
@@ -252,15 +282,18 @@ export interface FileRouteTypes {
     | '/account-management/redeem-codes'
     | '/account-management/vbucks-information'
     | '/accounts/remove'
+    | '/advanced-mode/account-inspector'
     | '/advanced-mode/matchmaking-track'
     | '/advanced-mode/world-info'
     | '/information/credits'
     | '/stw-operations/auto-llamas'
     | '/stw-operations/automation'
+    | '/stw-operations/custom-status'
     | '/stw-operations/daily-quests'
     | '/stw-operations/homebase-name'
     | '/stw-operations/party'
     | '/stw-operations/save-quests'
+    | '/stw-operations/stw-shop'
     | '/stw-operations/taxi-service'
     | '/stw-operations/unlock'
     | '/stw-operations/urns'
@@ -277,15 +310,18 @@ export interface FileRouteTypes {
     | '/account-management/redeem-codes'
     | '/account-management/vbucks-information'
     | '/accounts/remove'
+    | '/advanced-mode/account-inspector'
     | '/advanced-mode/matchmaking-track'
     | '/advanced-mode/world-info'
     | '/information/credits'
     | '/stw-operations/auto-llamas'
     | '/stw-operations/automation'
+    | '/stw-operations/custom-status'
     | '/stw-operations/daily-quests'
     | '/stw-operations/homebase-name'
     | '/stw-operations/party'
     | '/stw-operations/save-quests'
+    | '/stw-operations/stw-shop'
     | '/stw-operations/taxi-service'
     | '/stw-operations/unlock'
     | '/stw-operations/urns'
@@ -302,15 +338,18 @@ export interface FileRouteTypes {
     | '/account-management/redeem-codes'
     | '/account-management/vbucks-information'
     | '/accounts/remove'
+    | '/advanced-mode/account-inspector'
     | '/advanced-mode/matchmaking-track'
     | '/advanced-mode/world-info'
     | '/information/credits'
     | '/stw-operations/auto-llamas'
     | '/stw-operations/automation'
+    | '/stw-operations/custom-status'
     | '/stw-operations/daily-quests'
     | '/stw-operations/homebase-name'
     | '/stw-operations/party'
     | '/stw-operations/save-quests'
+    | '/stw-operations/stw-shop'
     | '/stw-operations/taxi-service'
     | '/stw-operations/unlock'
     | '/stw-operations/urns'
@@ -328,15 +367,18 @@ export interface RootRouteChildren {
   AccountManagementRedeemCodesRouteRoute: typeof AccountManagementRedeemCodesRouteRoute
   AccountManagementVbucksInformationRouteRoute: typeof AccountManagementVbucksInformationRouteRoute
   AccountsRemoveRouteRoute: typeof AccountsRemoveRouteRoute
+  AdvancedModeAccountInspectorRouteRoute: typeof AdvancedModeAccountInspectorRouteRoute
   AdvancedModeMatchmakingTrackRouteRoute: typeof AdvancedModeMatchmakingTrackRouteRoute
   AdvancedModeWorldInfoRouteRoute: typeof AdvancedModeWorldInfoRouteRoute
   InformationCreditsRouteRoute: typeof InformationCreditsRouteRoute
   StwOperationsAutoLlamasRouteRoute: typeof StwOperationsAutoLlamasRouteRoute
   StwOperationsAutomationRouteRoute: typeof StwOperationsAutomationRouteRoute
+  StwOperationsCustomStatusRouteRoute: typeof StwOperationsCustomStatusRouteRoute
   StwOperationsDailyQuestsRouteRoute: typeof StwOperationsDailyQuestsRouteRoute
   StwOperationsHomebaseNameRouteRoute: typeof StwOperationsHomebaseNameRouteRoute
   StwOperationsPartyRouteRoute: typeof StwOperationsPartyRouteRoute
   StwOperationsSaveQuestsRouteRoute: typeof StwOperationsSaveQuestsRouteRoute
+  StwOperationsStwShopRouteRoute: typeof StwOperationsStwShopRouteRoute
   StwOperationsTaxiServiceRouteRoute: typeof StwOperationsTaxiServiceRouteRoute
   StwOperationsUnlockRouteRoute: typeof StwOperationsUnlockRouteRoute
   StwOperationsUrnsRouteRoute: typeof StwOperationsUrnsRouteRoute
@@ -409,6 +451,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AccountsRemoveRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/advanced-mode/account-inspector': {
+      id: '/advanced-mode/account-inspector'
+      path: '/advanced-mode/account-inspector'
+      fullPath: '/advanced-mode/account-inspector'
+      preLoaderRoute: typeof AdvancedModeAccountInspectorRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/advanced-mode/matchmaking-track': {
       id: '/advanced-mode/matchmaking-track'
       path: '/advanced-mode/matchmaking-track'
@@ -444,6 +493,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StwOperationsAutomationRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/stw-operations/custom-status': {
+      id: '/stw-operations/custom-status'
+      path: '/stw-operations/custom-status'
+      fullPath: '/stw-operations/custom-status'
+      preLoaderRoute: typeof StwOperationsCustomStatusRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/stw-operations/daily-quests': {
       id: '/stw-operations/daily-quests'
       path: '/stw-operations/daily-quests'
@@ -470,6 +526,13 @@ declare module '@tanstack/react-router' {
       path: '/stw-operations/save-quests'
       fullPath: '/stw-operations/save-quests'
       preLoaderRoute: typeof StwOperationsSaveQuestsRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/stw-operations/stw-shop': {
+      id: '/stw-operations/stw-shop'
+      path: '/stw-operations/stw-shop'
+      fullPath: '/stw-operations/stw-shop'
+      preLoaderRoute: typeof StwOperationsStwShopRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/stw-operations/taxi-service': {
@@ -524,16 +587,20 @@ const rootRouteChildren: RootRouteChildren = {
   AccountManagementVbucksInformationRouteRoute:
     AccountManagementVbucksInformationRouteRoute,
   AccountsRemoveRouteRoute: AccountsRemoveRouteRoute,
+  AdvancedModeAccountInspectorRouteRoute:
+    AdvancedModeAccountInspectorRouteRoute,
   AdvancedModeMatchmakingTrackRouteRoute:
     AdvancedModeMatchmakingTrackRouteRoute,
   AdvancedModeWorldInfoRouteRoute: AdvancedModeWorldInfoRouteRoute,
   InformationCreditsRouteRoute: InformationCreditsRouteRoute,
   StwOperationsAutoLlamasRouteRoute: StwOperationsAutoLlamasRouteRoute,
   StwOperationsAutomationRouteRoute: StwOperationsAutomationRouteRoute,
+  StwOperationsCustomStatusRouteRoute: StwOperationsCustomStatusRouteRoute,
   StwOperationsDailyQuestsRouteRoute: StwOperationsDailyQuestsRouteRoute,
   StwOperationsHomebaseNameRouteRoute: StwOperationsHomebaseNameRouteRoute,
   StwOperationsPartyRouteRoute: StwOperationsPartyRouteRoute,
   StwOperationsSaveQuestsRouteRoute: StwOperationsSaveQuestsRouteRoute,
+  StwOperationsStwShopRouteRoute: StwOperationsStwShopRouteRoute,
   StwOperationsTaxiServiceRouteRoute: StwOperationsTaxiServiceRouteRoute,
   StwOperationsUnlockRouteRoute: StwOperationsUnlockRouteRoute,
   StwOperationsUrnsRouteRoute: StwOperationsUrnsRouteRoute,

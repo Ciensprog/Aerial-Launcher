@@ -3,6 +3,7 @@ import type { AccountData } from '../../../types/accounts'
 import type {
   DailyQuestRerollResponse,
   DailyQuestsAccountData,
+  DailyQuestsAutomationConfig,
 } from '../../../types/daily-quests'
 
 import { ipcRenderer } from 'electron'
@@ -62,6 +63,39 @@ export function notificationDailyQuestReroll(
     removeListener: () =>
       rendererInstance.removeListener(
         ElectronAPIEventKeys.DailyQuestRerollNotification,
+        customCallback
+      ),
+  }
+}
+
+export function dailyQuestsAutomationLoad() {
+  ipcRenderer.send(ElectronAPIEventKeys.DailyQuestsAutomationLoad)
+}
+
+export function dailyQuestsAutomationUpdate(
+  config: Partial<DailyQuestsAutomationConfig>
+) {
+  ipcRenderer.send(ElectronAPIEventKeys.DailyQuestsAutomationUpdate, config)
+}
+
+export function notificationDailyQuestsAutomationLoad(
+  callback: (value: DailyQuestsAutomationConfig) => Promise<void>
+) {
+  const customCallback = (
+    _: IpcRendererEvent,
+    value: DailyQuestsAutomationConfig
+  ) => {
+    callback(value).catch(() => {})
+  }
+  const rendererInstance = ipcRenderer.on(
+    ElectronAPIEventKeys.DailyQuestsAutomationLoadResponse,
+    customCallback
+  )
+
+  return {
+    removeListener: () =>
+      rendererInstance.removeListener(
+        ElectronAPIEventKeys.DailyQuestsAutomationLoadResponse,
         customCallback
       ),
   }

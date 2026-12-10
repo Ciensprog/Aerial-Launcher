@@ -1,6 +1,6 @@
 import type { IpcRendererEvent } from 'electron'
 import type { AccountData, AccountDataList } from '../../types/accounts'
-import type { FriendRecord } from '../../types/friends'
+import type { FriendRecord, InviteTagsRecord } from '../../types/friends'
 import type {
   AddNewFriendNotification,
   InviteNotification,
@@ -17,26 +17,28 @@ export function claimRewards(selectedAccounts: AccountDataList) {
 export function kickPartyMembers(
   selectedAccount: AccountData,
   accounts: AccountDataList,
-  claimState: boolean
+  claimState: boolean,
 ) {
   ipcRenderer.send(
     ElectronAPIEventKeys.PartyKickAction,
     selectedAccount,
     accounts,
-    claimState
+    claimState,
   )
 }
 
 export function leaveParty(
   selectedAccounts: AccountDataList,
   accounts: AccountDataList,
-  claimState: boolean
+  claimState: boolean,
+  requestInvite = false,
 ) {
   ipcRenderer.send(
     ElectronAPIEventKeys.PartyLeaveAction,
     selectedAccounts,
     accounts,
-    claimState
+    claimState,
+    requestInvite,
   )
 }
 
@@ -48,15 +50,23 @@ export function addNewFriend(account: AccountData, displayName: string) {
   ipcRenderer.send(
     ElectronAPIEventKeys.PartyAddNewFriendAction,
     account,
-    displayName
+    displayName,
   )
+}
+
+export function updateFriend(data: {
+  accountId: string
+  nickname: string
+  tags: Array<string>
+}) {
+  ipcRenderer.send(ElectronAPIEventKeys.PartyUpdateFriendAction, data)
 }
 
 export function invite(account: AccountData, accountIds: Array<string>) {
   ipcRenderer.send(
     ElectronAPIEventKeys.PartyInviteAction,
     account,
-    accountIds
+    accountIds,
   )
 }
 
@@ -67,9 +77,44 @@ export function removeFriend(data: {
   ipcRenderer.send(ElectronAPIEventKeys.PartyRemoveFriendAction, data)
 }
 
+export function loadInviteTags() {
+  ipcRenderer.send(ElectronAPIEventKeys.PartyLoadInviteTags)
+}
+
+export function updateInviteTags(tags: InviteTagsRecord) {
+  ipcRenderer.send(ElectronAPIEventKeys.PartyUpdateInviteTags, tags)
+}
+
+export function openInviteTagsFile() {
+  ipcRenderer.send(ElectronAPIEventKeys.PartyOpenInviteTagsFile)
+}
+
 /**
  * Notifications
  */
+ 
+export function notificationLoadInviteTags(
+  callback: (value: InviteTagsRecord) => Promise<void>,
+) {
+  const customCallback = (
+    _: IpcRendererEvent,
+    value: InviteTagsRecord,
+  ) => {
+    callback(value).catch(() => {})
+  }
+  const rendererInstance = ipcRenderer.on(
+    ElectronAPIEventKeys.PartyLoadInviteTagsNotification,
+    customCallback,
+  )
+
+  return {
+    removeListener: () =>
+      rendererInstance.removeListener(
+        ElectronAPIEventKeys.PartyLoadInviteTagsNotification,
+        customCallback,
+      ),
+  }
+}
 
 export function notificationClaimRewards(callback: () => Promise<void>) {
   const customCallback = () => {
@@ -77,149 +122,206 @@ export function notificationClaimRewards(callback: () => Promise<void>) {
   }
   const rendererInstance = ipcRenderer.on(
     ElectronAPIEventKeys.PartyClaimActionNotification,
-    customCallback
+    customCallback,
   )
 
   return {
     removeListener: () =>
       rendererInstance.removeListener(
         ElectronAPIEventKeys.PartyClaimActionNotification,
-        customCallback
+        customCallback,
       ),
   }
 }
 
 export function notificationKick(
-  callback: (total: number) => Promise<void>
+  callback: (total: number) => Promise<void>,
 ) {
   const customCallback = (_: IpcRendererEvent, total: number) => {
     callback(total).catch(() => {})
   }
   const rendererInstance = ipcRenderer.on(
     ElectronAPIEventKeys.PartyKickActionNotification,
-    customCallback
+    customCallback,
   )
 
   return {
     removeListener: () =>
       rendererInstance.removeListener(
         ElectronAPIEventKeys.PartyKickActionNotification,
-        customCallback
+        customCallback,
       ),
   }
 }
 
 export function notificationLeave(
-  callback: (total: number) => Promise<void>
+  callback: (total: number) => Promise<void>,
 ) {
   const customCallback = (_: IpcRendererEvent, total: number) => {
     callback(total).catch(() => {})
   }
   const rendererInstance = ipcRenderer.on(
     ElectronAPIEventKeys.PartyLeaveActionNotification,
-    customCallback
+    customCallback,
   )
 
   return {
     removeListener: () =>
       rendererInstance.removeListener(
         ElectronAPIEventKeys.PartyLeaveActionNotification,
-        customCallback
+        customCallback,
+      ),
+  }
+}
+
+export function notificationLeaveMission(
+  callback: (total: number) => Promise<void>,
+) {
+  const customCallback = (_: IpcRendererEvent, total: number) => {
+    callback(total).catch(() => {})
+  }
+  const rendererInstance = ipcRenderer.on(
+    ElectronAPIEventKeys.PartyLeaveMissionActionNotification,
+    customCallback,
+  )
+
+  return {
+    removeListener: () =>
+      rendererInstance.removeListener(
+        ElectronAPIEventKeys.PartyLeaveMissionActionNotification,
+        customCallback,
       ),
   }
 }
 
 export function notificationAddNewFriend(
-  callback: (value: AddNewFriendNotification) => Promise<void>
+  callback: (value: AddNewFriendNotification) => Promise<void>,
 ) {
   const customCallback = (
     _: IpcRendererEvent,
-    value: AddNewFriendNotification
+    value: AddNewFriendNotification,
   ) => {
     callback(value).catch(() => {})
   }
   const rendererInstance = ipcRenderer.on(
     ElectronAPIEventKeys.PartyAddNewFriendActionNotification,
-    customCallback
+    customCallback,
   )
 
   return {
     removeListener: () =>
       rendererInstance.removeListener(
         ElectronAPIEventKeys.PartyAddNewFriendActionNotification,
-        customCallback
+        customCallback,
+      ),
+  }
+}
+
+export function notificationUpdateFriend(
+  callback: (value: {
+    accountId: string
+    displayName: string
+    nickname: string
+    tags: Array<string>
+    status: boolean
+  }) => Promise<void>,
+) {
+  const customCallback = (
+    _: IpcRendererEvent,
+    value: {
+      accountId: string
+      displayName: string
+      nickname: string
+      tags: Array<string>
+      status: boolean
+    },
+  ) => {
+    callback(value).catch(() => {})
+  }
+  const rendererInstance = ipcRenderer.on(
+    ElectronAPIEventKeys.PartyUpdateFriendActionNotification,
+    customCallback,
+  )
+
+  return {
+    removeListener: () =>
+      rendererInstance.removeListener(
+        ElectronAPIEventKeys.PartyUpdateFriendActionNotification,
+        customCallback,
       ),
   }
 }
 
 export function notificationLoadFriends(
-  callback: (value: FriendRecord) => Promise<void>
+  callback: (value: FriendRecord) => Promise<void>,
 ) {
   const customCallback = (_: IpcRendererEvent, value: FriendRecord) => {
     callback(value).catch(() => {})
   }
   const rendererInstance = ipcRenderer.on(
     ElectronAPIEventKeys.PartyLoadFriendsNotification,
-    customCallback
+    customCallback,
   )
 
   return {
     removeListener: () =>
       rendererInstance.removeListener(
         ElectronAPIEventKeys.PartyLoadFriendsNotification,
-        customCallback
+        customCallback,
       ),
   }
 }
 
 export function notificationInvite(
-  callback: (value: Array<InviteNotification>) => Promise<void>
+  callback: (value: Array<InviteNotification>) => Promise<void>,
 ) {
   const customCallback = (
     _: IpcRendererEvent,
-    value: Array<InviteNotification>
+    value: Array<InviteNotification>,
   ) => {
     callback(value).catch(() => {})
   }
   const rendererInstance = ipcRenderer.on(
     ElectronAPIEventKeys.PartyInviteActionNotification,
-    customCallback
+    customCallback,
   )
 
   return {
     removeListener: () =>
       rendererInstance.removeListener(
         ElectronAPIEventKeys.PartyInviteActionNotification,
-        customCallback
+        customCallback,
       ),
   }
 }
 
 export function notificationRemoveFriend(
   callback: (value: {
+    accountId?: string
     displayName: string
     status: boolean
-  }) => Promise<void>
+  }) => Promise<void>,
 ) {
   const customCallback = (
     _: IpcRendererEvent,
     value: {
+      accountId?: string
       displayName: string
       status: boolean
-    }
+    },
   ) => {
     callback(value).catch(() => {})
   }
   const rendererInstance = ipcRenderer.on(
     ElectronAPIEventKeys.PartyRemoveFriendActionNotification,
-    customCallback
+    customCallback,
   )
 
   return {
     removeListener: () =>
       rendererInstance.removeListener(
         ElectronAPIEventKeys.PartyRemoveFriendActionNotification,
-        customCallback
+        customCallback,
       ),
   }
 }

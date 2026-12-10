@@ -6,20 +6,19 @@
     "notifications": {
       "success": "已踢出 {{total}} 位用户",
       "nothing": "没有用户被踢出"
-    }
+    },
+    "title": "踢出所有队员",
+    "description": "队长将所有人踢出任务，然后使用助手账号自己也退出（如果已设置）。"
   },
   "leave": {
     "form": {
       "submit-button": "离开队伍"
-    }
-  },
-  "claim": {
-    "title": "离开任务后领取奖励",
-    "form": {
-      "submit-button": "领取奖励"
     },
+    "title": "离开队伍",
+    "description": "仅离开队伍。如果账号在任务中，会继续留在任务里。",
     "notifications": {
-      "success": "奖励已领取"
+      "success": "{{total}} 个账号已离开队伍",
+      "nothing": "没有账号离开队伍"
     }
   },
   "friends": {
@@ -55,10 +54,23 @@
         "sent_one": "已发送 {{count}} 个好友请求",
         "sent_other": "已发送 {{count}} 个好友请求"
       }
-    }
+    },
+    "title": "邀请"
   },
   "note": {
     "title": "注意：",
     "description": "如果你在使用这些功能时遇到错误或问题，可以在 Discord 服务器中反馈。如果愿意，也可以考虑参与贡献。"
+  },
+  "leave-mission": {
+    "title": "退出任务",
+    "description": "使用助手账号将账号带出任务，并让其独自回到大厅。单人或组队时都可使用，不影响其他队员。",
+    "no-helper": "请在 自动化 中设置助手账号以使用此选项。",
+    "form": {
+      "submit-button": "退出任务"
+    },
+    "notifications": {
+      "success": "{{total}} 个账号已退出任务",
+      "nothing": "没有账号退出任务"
+    }
   }
 }

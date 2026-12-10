@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { History, Menu, Minus, Rocket, Settings, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import imageAerialStwNews from '../../../assets/images/aerial-stwnews.webp'
+import imageAerialStwNews from '../../../assets/images/launcher-assets/aerial-stwnews.webp'
 
 import { Button } from '../../components/ui/button'
 import {

@@ -537,3 +537,198 @@ export function setStorageTransfer({
     }
   )
 }
+
+export function getQueryProfileCollectionBookSchematics({
+  accessToken,
+  accountId,
+}: {
+  accessToken: string
+  accountId: string
+}) {
+  return baseGameService.post<MCPQueryProfile>(
+    `/profile/${accountId}/client/QueryProfile`,
+    {},
+    {
+      headers: {
+        Authorization: `bearer ${accessToken}`,
+      },
+      params: {
+        profileId: 'collection_book_schematics0',
+        rvn: -1,
+      },
+    }
+  )
+}
+
+export function getQueryProfileCollectionBookPeople({
+  accessToken,
+  accountId,
+}: {
+  accessToken: string
+  accountId: string
+}) {
+  return baseGameService.post<MCPQueryProfile>(
+    `/profile/${accountId}/client/QueryProfile`,
+    {},
+    {
+      headers: {
+        Authorization: `bearer ${accessToken}`,
+      },
+      params: {
+        profileId: 'collection_book_people0',
+        rvn: -1,
+      },
+    }
+  )
+}
+
+export function openCardPack({
+  accessToken,
+  accountId,
+  cardPackItemId,
+  selectionIdx = 0,
+}: {
+  accessToken: string
+  accountId: string
+  cardPackItemId: string
+  selectionIdx?: number
+}) {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return baseGameService.post<any>(
+    `/profile/${accountId}/client/OpenCardPack`,
+    {
+      cardPackItemId,
+      selectionIdx,
+    },
+    {
+      headers: {
+        Authorization: `bearer ${accessToken}`,
+      },
+      params: {
+        profileId: 'campaign',
+        rvn: -1,
+      },
+    }
+  )
+}
+
+export function recycleItemBatch({
+  accessToken,
+  accountId,
+  targetItemIds,
+}: {
+  accessToken: string
+  accountId: string
+  targetItemIds: string[]
+}) {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return baseGameService.post<any>(
+    `/profile/${accountId}/client/RecycleItemBatch`,
+    {
+      targetItemIds,
+    },
+    {
+      headers: {
+        Authorization: `bearer ${accessToken}`,
+      },
+      params: {
+        profileId: 'campaign',
+        rvn: -1,
+      },
+    },
+  )
+}
+
+export function setItemFavoriteStatusBatch({
+  accessToken,
+  accountId,
+  itemIds,
+  itemFavStatus,
+}: {
+  accessToken: string
+  accountId: string
+  itemIds: string[]
+  itemFavStatus: boolean[]
+}) {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return baseGameService.post<any>(
+    `/profile/${accountId}/client/SetItemFavoriteStatusBatch`,
+    {
+      itemIds,
+      itemFavStatus,
+    },
+    {
+      headers: {
+        Authorization: `bearer ${accessToken}`,
+      },
+      params: {
+        profileId: 'campaign',
+        rvn: -1,
+      },
+    },
+  )
+}
+export interface MCPAthenaGiftBoxProfile {
+  profileChanges: Array<{
+    profile?: {
+      items?: Record<
+        string,
+        {
+          templateId: string
+          attributes?: {
+            lootList?: Array<{ itemType?: string; quantity?: number }>
+          }
+          quantity?: number
+        }
+      >
+    }
+  }>
+}
+
+export function getQueryProfileAthena({
+  accessToken,
+  accountId,
+}: {
+  accessToken: string
+  accountId: string
+}) {
+  return baseGameService.post<MCPAthenaGiftBoxProfile>(
+    `/profile/${accountId}/client/QueryProfile`,
+    {},
+    {
+      headers: {
+        Authorization: `bearer ${accessToken}`,
+      },
+      params: {
+        profileId: 'athena',
+        rvn: -1,
+      },
+    },
+  )
+}
+
+export function removeGiftBox({
+  accessToken,
+  accountId,
+  giftBoxItemIds,
+}: {
+  accessToken: string
+  accountId: string
+  giftBoxItemIds: Array<string>
+}) {
+  return baseGameService.post<unknown>(
+    `/profile/${accountId}/client/RemoveGiftBox`,
+    {
+      giftBoxItemIds,
+    },
+    {
+      headers: {
+        Authorization: `bearer ${accessToken}`,
+      },
+      params: {
+        profileId: 'athena',
+        rvn: -1,
+      },
+    },
+  )
+}

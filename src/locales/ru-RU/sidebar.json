@@ -5,7 +5,7 @@
   "stw-operations": {
     "title": "ПВЕ Операции",
     "options": {
-      "auto-kick": "АвтоКик",
+      "auto-kick": "Автоматизация",
       "taxi-service": "Такси Сервис",
       "party": "Управление Группой",
       "save-quests": "Сохранить Квесты",
@@ -14,7 +14,9 @@
       "xp-boosts": "Усилители Опыта",
       "auto-pin-urns": "Авто Закреп Урн",
       "auto-llamas": "Автолама",
-      "unlock": "Скип щитов"
+      "unlock": "Скип щитов",
+      "custom-status": "Свой статус",
+      "stw-shop": "Магазин STW"
     },
     "auto-kick-status": {
       "issue": "Ошибка",
@@ -34,7 +36,8 @@
     "title": "Продвинутый Режим",
     "options": {
       "matchmaking-track": "Слежение Матчмейкинга",
-      "world-info": "World Info"
+      "world-info": "World Info",
+      "account-inspector": "Инспектор аккаунтов"
     }
   },
   "accounts": {

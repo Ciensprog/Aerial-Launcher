@@ -249,6 +249,32 @@ function STWOperationsSection() {
             onCheckedChange={updateMenuOption('unlock')}
           />
         </div>
+        <div className="item">
+          <Label
+            className="title"
+            htmlFor="custom-status"
+          >
+            {t('stw-operations.options.custom-status')}
+          </Label>
+          <Switch
+            id="custom-status"
+            checked={getMenuOptionVisibility('customStatus')}
+            onCheckedChange={updateMenuOption('customStatus')}
+          />
+        </div>
+        <div className="item">
+          <Label
+            className="title"
+            htmlFor="stw-shop"
+          >
+            {t('stw-operations.options.stw-shop')}
+          </Label>
+          <Switch
+            id="stw-shop"
+            checked={getMenuOptionVisibility('stwShop')}
+            onCheckedChange={updateMenuOption('stwShop')}
+          />
+        </div>
       </div>
     </div>
   )
@@ -394,6 +420,19 @@ function AdvancedModeSection() {
             id="world-info"
             checked={getMenuOptionVisibility('worldInfo')}
             onCheckedChange={updateMenuOption('worldInfo')}
+          />
+        </div>
+        <div className="item">
+          <Label
+            className="title"
+            htmlFor="account-inspector"
+          >
+            {t('advanced-mode.options.account-inspector')}
+          </Label>
+          <Switch
+            id="account-inspector"
+            checked={getMenuOptionVisibility('accountInspector')}
+            onCheckedChange={updateMenuOption('accountInspector')}
           />
         </div>
       </div>

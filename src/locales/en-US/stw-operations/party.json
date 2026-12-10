@@ -10,24 +10,23 @@
     "notifications": {
       "success": "Kicked {{total}} user/s",
       "nothing": "No user has been kicked"
-    }
+    },
+    "title": "Kick all party",
+    "description": "The leader kicks everyone out of the mission and then leaves too, through the Helper account (if one is set)."
   },
   "leave": {
     "form": {
       "submit-button": "Leave Party"
-    }
-  },
-  "claim": {
-    "title": "Claim rewards after leaving mission",
-    "form": {
-      "submit-button": "Claim Rewards"
     },
+    "title": "Leave party",
+    "description": "Only leaves the party. If the account is in a mission, it stays in it.",
     "notifications": {
-      "success": "Rewards claimed"
+      "success": "{{total}} account/s left the party",
+      "nothing": "No account left the party"
     }
   },
   "friends": {
-    "note": "If the invited player is not your friend, the launcher will automatically send him a friend request.",
+    "note": "If the invited player is not your friend, the launcher will automatically send them a friend request.",
     "form": {
       "select": {
         "placeholder": "Select friends",
@@ -59,6 +58,19 @@
         "sent_one": "{{count}} friend request was sent",
         "sent_other": "{{count}} friend requests were sent"
       }
+    },
+    "title": "Invites"
+  },
+  "leave-mission": {
+    "description": "Pulls the account out of its mission and back to the lobby, alone, using the Helper account. Works solo or inside a party without affecting the other members.",
+    "no-helper": "Set a Helper account in Automation to use this option.",
+    "form": {
+      "submit-button": "Leave Mission"
+    },
+    "title": "Leave mission",
+    "notifications": {
+      "success": "{{total}} account/s left the mission",
+      "nothing": "No account left the mission"
     }
   }
 }

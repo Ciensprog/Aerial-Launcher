@@ -154,6 +154,32 @@ export function useAutomationData() {
       })
     }
 
+  type AutomationActionKey = keyof AutomationAccountData['actions']
+
+  /**
+   * True when every account in the list has this option on
+   */
+  const isActionEnabledForAll = (type: AutomationActionKey) =>
+    accounts.length > 0 &&
+    accounts.every(
+      ({ accountId }) =>
+        selectedAccounts[accountId]?.actions[type] === true,
+    )
+
+  /**
+   * "All accounts" buttons: turn the option on for every account, or off
+   * for all of them when they already have it on
+   */
+  const handleToggleActionForAll = (type: AutomationActionKey) => {
+    const value = !isActionEnabledForAll(type)
+
+    accounts.forEach(({ accountId }) => {
+      if (selectedAccounts[accountId]?.actions[type] !== value) {
+        handleUpdateClaimAction(type, accountId)(value)
+      }
+    })
+  }
+
   return {
     accounts,
     accountSelectorIsDisabled,
@@ -165,7 +191,9 @@ export function useAutomationData() {
     handleReloadAll,
     handleRemoveAccount,
     handleRemoveAll,
+    handleToggleActionForAll,
     handleUpdateClaimAction,
+    isActionEnabledForAll,
     onSelectItem,
   }
 }

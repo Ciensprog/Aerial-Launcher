@@ -2,6 +2,8 @@ import type { CustomizableMenuSettings } from '../types/settings'
 
 import { useCallback } from 'react'
 
+import { useLeavePartySelectorStore } from '../state/stw-operations/party'
+
 import {
   customizableMenuSettingsRelations,
   useCustomizableMenuSettingsStore,
@@ -79,5 +81,30 @@ export function useCustomProcessStatus() {
 
   return {
     customProcessIsRunning,
+  }
+}
+
+export function useHelperAccountSettings() {
+  const helperAccountId =
+  useSettingsStore((state) => state.helperAccountId) ?? ''
+  const updateSettings = useSettingsStore((state) => state.updateSettings)
+
+  const setHelperAccountId = useCallback(
+    (accountId: string) => {
+      const normalized = accountId.trim()
+      updateSettings({ helperAccountId: normalized })
+
+      if (!normalized) {
+        useLeavePartySelectorStore.getState().changeRequestInvite(false)
+      }
+
+      window.electronAPI.updateHelperAccount(normalized)
+    },
+    [updateSettings],
+  )
+
+  return {
+    helperAccountId,
+    setHelperAccountId,
   }
 }

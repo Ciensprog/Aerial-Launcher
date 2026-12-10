@@ -2,8 +2,10 @@ import {
   useClaimRewardsSelectorStore,
   useInviteFriendsSelectorStore,
   useKickAllPartySelectorStore,
+  useLeaveMissionSelectorStore,
   useLeavePartySelectorStore,
   usePartyFriendsStore,
+  usePartyInviteTagsStore,
 } from '../../state/stw-operations/party'
 
 export function useClaimRewardsForm() {
@@ -30,26 +32,63 @@ export function useKickAllPartyForm() {
 }
 
 export function useInviteFriendsForm() {
-  const { setValue, value } = useInviteFriendsSelectorStore()
-  const hasValues = value.length > 0
+  const {
+    inviteTags,
+    launcherTags,
+    sender,
+    setInviteTags,
+    setLauncherTags,
+    setSender,
+    setValue,
+    value,
+  } = useInviteFriendsSelectorStore()
+  const hasValues =
+    value.length > 0 || launcherTags.length > 0 || inviteTags.length > 0
 
   return {
     hasValues,
+    inviteTags,
+    launcherTags,
+    sender,
     value,
 
+    setInviteTags,
+    setLauncherTags,
+    setSender,
     setValue,
   }
 }
 
-export function useLeavePartyForm() {
+export function useLeaveMissionForm() {
   const { changeClaimState, claimState, setValue, value } =
-    useLeavePartySelectorStore()
+    useLeaveMissionSelectorStore()
 
   return {
     claimState,
     value,
 
     changeClaimState,
+    setValue,
+  }
+}
+
+export function useLeavePartyForm() {
+  const {
+    changeClaimState,
+    changeRequestInvite,
+    claimState,
+    requestInvite,
+    setValue,
+    value,
+  } = useLeavePartySelectorStore()
+
+  return {
+    claimState,
+    requestInvite,
+    value,
+
+    changeClaimState,
+    changeRequestInvite,
     setValue,
   }
 }
@@ -63,5 +102,15 @@ export function usePartyFriendsForm() {
 
     increaseInvitations,
     syncFriends,
+  }
+}
+
+export function usePartyInviteTagsForm() {
+  const { inviteTagsRecord, syncInviteTags } = usePartyInviteTagsStore()
+
+  return {
+    inviteTagsRecord,
+
+    syncInviteTags,
   }
 }

@@ -15,9 +15,9 @@ import { ElectronAPIEventKeys } from '../../config/constants/main-process'
 
 import { Authentication } from '../core/authentication'
 import { LookupManager } from '../core/lookup'
+import { MainWindow } from './windows/main'
 import { AccountsManager } from './accounts'
 import { DataDirectory } from './data-directory'
-import { MainWindow } from './windows/main'
 
 import {
   TaxiServiceNotificationEventFriendAdded,
@@ -82,6 +82,82 @@ export type PartyMetaSchema = {
     theaterMissionId: string
     worldId: string
     zoneThemeClass: string
+  }
+}
+
+/**
+ * Where the party is right now:
+ * - lobby: main menu / map, the taxi is useful
+ * - hestia: the STW hub. It reports WorldView like a mission, but the
+ *   party can still pick missions, so the taxi is useful too
+ * - mission: matchmaking or inside a mission, joining makes no sense
+ */
+type PartyPhase = 'lobby' | 'hestia' | 'mission'
+
+const IN_MATCH_PARTY_STATES = new Set([
+  'Matchmaking',
+  'PostMatchmaking',
+  'WorldView',
+])
+
+function getPartyPhase(party?: {
+  meta?: { schema?: Record<string, unknown> }
+  members?: Collection<
+    string,
+    { isLeader: boolean; meta?: { schema?: Record<string, unknown> } }
+  >
+}): PartyPhase {
+  const schema = party?.meta?.schema ?? {}
+  const state = `${schema['Default:PartyState_s'] ?? ''}`
+
+  try {
+    const campaignInfo = schema['Default:CampaignInfo_j']
+    const matchmakingState =
+      typeof campaignInfo === 'string'
+        ? JSON.parse(campaignInfo)?.CampaignInfo?.matchmakingState
+        : undefined
+
+    // Actively finding/joining a mission server
+    if (
+      matchmakingState &&
+      matchmakingState !== MatchmakingState.NotMatchmaking
+    ) {
+      return 'mission'
+    }
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  } catch (error) {
+    //
+  }
+
+  if (state === 'PostMatchmaking') {
+    return 'mission'
+  }
+
+  if (!IN_MATCH_PARTY_STATES.has(state)) {
+    return 'lobby'
+  }
+
+  /**
+   * WorldView/Matchmaking: only a mission when the leader's current island
+   * is a mission. In Hestia (StormShield), or when the island is blank
+   * (seen after cancelling a launch in Hestia), the taxi is still useful.
+   */
+  try {
+    const leader = party?.members?.find((member) => member.isLeader)
+    const raw = leader?.meta?.schema?.['Default:MatchmakingInfo_j']
+    const island =
+      typeof raw === 'string'
+        ? JSON.parse(raw)?.MatchmakingInfo?.currentIsland?.island
+        : undefined
+    const settings =
+      typeof island === 'string' && island
+        ? (JSON.parse(island)?.MatchmakingSettingsV2 ?? {})
+        : {}
+
+    return settings['STW:Mission'] ? 'mission' : 'hestia'
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  } catch (error) {
+    return 'hestia'
   }
 }
 
@@ -234,10 +310,22 @@ export class TaxiService {
   }
 
   static async removeAccount(accountId: string) {
+    const currentTimeout =
+      TaxiService.getServiceByAccountId(accountId)?.currentTimeout
+
+    if (currentTimeout !== null && currentTimeout !== undefined) {
+      TaxiService.getServiceByAccountId(accountId)?.client.clearTimeout(
+        currentTimeout,
+      )
+    }
+
     TaxiService.updateAccountData(accountId, {
       status: AutomationStatusType.LOADING,
     })
-
+    TaxiService.getServiceByAccountId(
+      accountId,
+    )?.client.removeAllListeners()
+    TaxiService.getServiceByAccountId(accountId)?.client.xmpp.disconnect()
     TaxiService.getServiceByAccountId(accountId)?.client.logout()
 
     await TaxiService.refreshData(accountId, true)
@@ -346,7 +434,7 @@ export class TaxiService {
             presencePermission: 'Anyone',
           },
         },
-        defaultOnlineType: 'away',
+        defaultOnlineType: 'online',
         defaultStatus: defaultStatuses.active(),
         restRetryLimit: 3,
         xmppMaxConnectionRetries: 3,
@@ -354,12 +442,13 @@ export class TaxiService {
     }
 
     const clearCurrentTimeout = () => {
-      if (accountService.currentTimeout) {
+      if (
+        accountService.currentTimeout !== null &&
+        accountService.currentTimeout !== undefined
+      ) {
         accountService.client.clearTimeout(accountService.currentTimeout)
-        accountService.currentTimeout = null
       }
     }
-
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const reAuth = (error: any) => {
       const restartErrors = [
@@ -383,7 +472,6 @@ export class TaxiService {
         }
       }
     }
-
     const disconnect = () => {
       setNewStatus(AutomationStatusType.DISCONNECTED)
 
@@ -406,7 +494,7 @@ export class TaxiService {
       disconnect()
     }, 10_000) // 10 seconds
 
-    accountService.client.once('ready', async () => {
+    accountService.client.once('ready', () => {
       setNewStatus(AutomationStatusType.LISTENING)
       accountService.status = AccountPresence.Active
       clearTimeout(initTimeout)
@@ -415,11 +503,12 @@ export class TaxiService {
         TaxiService._accounts.get(accountService.accountId)?.actions
           .denyFriendsRequests ?? true
 
-      const pendingList = accountService.client.friend.pendingList.filter(
-        (item) => item.direction === 'INCOMING',
-      )
+      if (denyFriendsRequests) {
+        const pendingList =
+          accountService.client.friend.pendingList.filter(
+            (item) => item.direction === 'INCOMING',
+          )
 
-      if (denyFriendsRequests && pendingList.size > 0) {
         Authentication.verifyAccessToken(account).then((accessToken) => {
           if (!accessToken) {
             return
@@ -435,42 +524,34 @@ export class TaxiService {
         })
       }
 
-      if (!TaxiService._reJoinTo.has(account.accountId)) return
-
-      try {
-        const friendToJoin = accountService.client.friend.resolve(
-          TaxiService._reJoinTo.get(account.accountId)!,
-        )
-
-        await friendToJoin?.sendJoinRequest()
-      } finally {
+      if (TaxiService._reJoinTo.has(account.accountId)) {
+        accountService.client.friend
+          .resolve(TaxiService._reJoinTo.get(account.accountId)!)
+          ?.sendJoinRequest()
+          .catch(() => {})
         TaxiService._reJoinTo.delete(account.accountId)
       }
     })
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    accountService.client.on('stomp:message:error', (error: any) => {
+    accountService.client.on('xmpp:message:error', (error: any) => {
       reAuth(error)
     })
-
     accountService.client.on('disconnected', () => {
       disconnect()
     })
-
     accountService.client.on('party:member:expired', (member) => {
       if (member.id === accountService.accountId) {
         disconnect()
       }
     })
-
     accountService.client.on('party:member:kicked', (member) => {
       if (member.id === accountService.accountId) {
         clearCurrentTimeout()
         accountService.status = AccountPresence.Active
-        accountService.client.setStatus(defaultStatuses.active(), 'away')
+        accountService.client.setStatus(defaultStatuses.active(), 'online')
       }
     })
-
     accountService.client.on('party:member:left', (member) => {
       if (
         member.id === accountService.accountId ||
@@ -479,7 +560,7 @@ export class TaxiService {
       ) {
         clearCurrentTimeout()
         accountService.status = AccountPresence.Active
-        accountService.client.setStatus(defaultStatuses.active(), 'away')
+        accountService.client.setStatus(defaultStatuses.active(), 'online')
       }
     })
 
@@ -509,21 +590,19 @@ export class TaxiService {
 
     accountService.client.on('party:member:joined', async (member) => {
       try {
-        const partyMetaSchema: Record<string, string> =
-          member.party.meta.schema
-        const defaultCampaignInfo: PartyMetaSchema['Default:CampaignInfo_j'] =
-          JSON.parse(partyMetaSchema['Default:CampaignInfo_j'])
-        const { matchmakingState } = defaultCampaignInfo.CampaignInfo
+        const isInMission =
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          getPartyPhase(member.party as any) === 'mission'
 
-        if (
-          matchmakingState !== MatchmakingState.NotMatchmaking &&
-          member.id === accountService.accountId
-        ) {
+        if (member.id === accountService.accountId && isInMission) {
+          console.log(
+            `[TaxiService] ${account.displayName}: party is in a mission, leaving the party.`,
+          )
           member.client.leaveParty().catch(() => {})
           clearCurrentTimeout()
 
-          accountService.status = AccountPresence.DnD
-          member.client.setStatus(defaultStatuses.active(), 'away')
+          accountService.status = AccountPresence.Active
+          member.client.setStatus(defaultStatuses.active(), 'online')
 
           return
         }
@@ -560,7 +639,7 @@ export class TaxiService {
               currentClient.status = AccountPresence.Active
               currentClient.client.setStatus(
                 defaultStatuses.active(),
-                'away',
+                'online',
               )
             }
           }),
@@ -651,9 +730,24 @@ export class TaxiService {
        */
       const isDnD = accountService.status === AccountPresence.DnD
       /**
+       * EOS invitations come without the party; fetch it when possible
+       * (private parties can't be fetched: then it is checked after joining)
+       */
+      let invitedParty = invitation.party
+
+      if (!invitedParty) {
+        try {
+          invitedParty = await invitation.fetchParty()
+          // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        } catch (error) {
+          //
+        }
+      }
+
+      /**
        * Client can not join to a team when total maximum members is full
        */
-      const maxMembers = (invitation.party?.members.size ?? 0) >= 4
+      const maxMembers = (invitedParty?.members.size ?? 0) >= 4
       /**
        * If client is in a team, decline invitation
        */
@@ -661,11 +755,9 @@ export class TaxiService {
         (invitation.client.party?.members.size ?? 1) > 1
 
       if (isDnD || maxMembers || currentMembers) {
-        try {
-          await invitation.decline()
-        } finally {
-          return
-        }
+        invitation.decline().catch(() => {})
+
+        return
       }
 
       /**
@@ -674,20 +766,28 @@ export class TaxiService {
       const accountsId = TaxiService._accounts.map(
         ({ accountId }) => accountId,
       )
-      const partyMembers = invitation.party?.members
-      const filteredMembersId = partyMembers
-        ? partyMembers
-            .filter(({ id }) => accountsId.includes(id))
-            .map(({ id }) => id)
-        : []
+      const filteredMembersId =
+        invitedParty?.members
+          .filter(({ id }) => accountsId.includes(id))
+          .map(({ id }) => id) ?? []
       const otherClientHasPreviouslyJoined = filteredMembersId.length > 0
 
       if (otherClientHasPreviouslyJoined) {
-        try {
-          await invitation.decline()
-        } finally {
-          return
-        }
+        invitation.decline().catch(() => {})
+
+        return
+      }
+
+      /**
+       * Client can not join while the party is matchmaking or inside a
+       * mission. Hestia counts as "playing" in the presence, but the party
+       * can still pick missions there, so the taxi joins.
+       */
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      if (invitedParty && getPartyPhase(invitedParty as any) === 'mission') {
+        invitation.decline().catch(() => {})
+
+        return
       }
 
       try {
@@ -695,24 +795,7 @@ export class TaxiService {
 
         await invitation.accept()
 
-        const campaignInfo = accountService.client.party?.meta.get(
-          'Default:CampaignInfo_j',
-        )
-        const partyState = accountService.client.party?.meta.get(
-          'Default:PartyState_s',
-        )
-
-        if (campaignInfo && partyState) {
-          if (!(
-            partyState === 'WorldView' || partyState === 'TheaterView'
-          )) {
-            accountService.client.leaveParty(false)
-            accountService.status = AccountPresence.Active
-            return
-          }
-        }
-
-        accountService.client.setStatus(defaultStatuses.busy(), 'away')
+        accountService.client.setStatus(defaultStatuses.busy(), 'online')
 
         await new Promise((resolve) => {
           setTimeout(resolve, 1000)
@@ -720,48 +803,122 @@ export class TaxiService {
 
         await TaxiService.updatePatch(accountService)
 
-        accountService.currentTimeout = accountService.client.setTimeout(
-          () => {
-            try {
-              accountService.client.leaveParty().catch(() => {})
-
-              accountService.currentTimeout = null
-
-              accountService.status = AccountPresence.Active
-              accountService.client.setStatus(
-                defaultStatuses.active(),
-                'away',
-              )
-            } catch {
-              //
-            }
-          },
-          1000 * 60 * 2,
-        ) // 2 minutes
+        partyStartedMatchmaking = false
+        scheduleIdleLeave()
 
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
       } catch (error: any) {
         accountService.status = AccountPresence.Active
-        accountService.client.setStatus(defaultStatuses.active(), 'away')
+        accountService.client.setStatus(defaultStatuses.active(), 'online')
 
         TaxiService._reJoinTo.set(account.accountId, invitation.sender.id)
         reAuth(error)
       }
     })
 
-    accountService.client.on('party:updated', async (party) => {
-      const partyState = party.meta.get('Default:PartyState_s')
+    /**
+     * Leaves the party if nobody starts a mission within 2 minutes
+     */
+    const scheduleIdleLeave = () => {
+      clearCurrentTimeout()
+      accountService.currentTimeout = accountService.client.setTimeout(
+        () => {
+          try {
+            accountService.client.leaveParty().catch(() => {})
 
-      if (partyState === 'PostMatchmaking') {
-        accountService.client.leaveParty().catch(() => {})
-        clearCurrentTimeout()
+            accountService.currentTimeout = null
 
-        accountService.status = AccountPresence.Active
-        accountService.client.setStatus(defaultStatuses.active(), 'away')
+            accountService.status = AccountPresence.Active
+            accountService.client.setStatus(defaultStatuses.active(), 'online')
+          } catch {
+            //
+          }
+        },
+        1000 * 60 * 2,
+      ) // 2 minutes
+    }
+
+    const leaveParty = (reason: string, partyId?: string) => {
+      const current = accountService.client.party
+
+      if (!current || (partyId && current.id !== partyId)) {
+        return
+      }
+
+      if (current.members.size <= 1) {
+        return
+      }
+
+      console.log(
+        `[TaxiService] ${account.displayName}: ${reason}, leaving the party.`,
+      )
+
+      clearCurrentTimeout()
+      accountService.client.leaveParty().catch(() => {})
+      accountService.status = AccountPresence.Active
+      accountService.client.setStatus(defaultStatuses.active(), 'online')
+    }
+
+    let partyStartedMatchmaking = false
+
+    accountService.client.on('party:updated', (party) => {
+      const state = `${
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        (party.meta?.schema as any)?.['Default:PartyState_s'] ?? ''
+      }`
+
+      if (state === 'Matchmaking') {
+        if (!partyStartedMatchmaking) {
+          // Never leave halfway: that restarts the party's matchmaking
+          partyStartedMatchmaking = true
+          clearCurrentTimeout()
+        }
 
         return
       }
+
+      if (!partyStartedMatchmaking) {
+        return
+      }
+
+      partyStartedMatchmaking = false
+
+      if (state === 'PostMatchmaking' || state === 'WorldView') {
+        // Matchmaking finished: give the leader time to load into the
+        // mission before leaving, so the launch is never interrupted
+        accountService.client.setTimeout(() => {
+          leaveParty('party is entering the mission', party.id)
+        }, 20_000)
+
+        return
+      }
+
+      // Matchmaking was cancelled: stay available for another try
+      scheduleIdleLeave()
     })
+
+    accountService.client.on(
+      'party:member:matchstate:updated',
+      async (member, value, previousValue) => {
+        const previousLocation = `${previousValue?.location}`
+        const currentLocation = `${value?.location}`
+
+        if (
+          previousLocation === 'Lobby' &&
+          currentLocation === 'JoiningGame'
+        ) {
+          accountService.client.setTimeout(() => {
+            member.client.leaveParty().catch(() => {})
+            clearCurrentTimeout()
+
+            accountService.status = AccountPresence.Active
+            member.client.setStatus(defaultStatuses.active(), 'online')
+          }, 1000 * 20) // 20 seconds
+
+          return
+        }
+      },
+    )
 
     accountService.client.on('friend:added', (friend) => {
       const data = {
@@ -813,6 +970,15 @@ export class TaxiService {
 
       setNewStatus(AutomationStatusType.LOADING)
 
+      if (
+        current.currentTimeout !== null &&
+        current.currentTimeout !== undefined
+      ) {
+        current.client.clearTimeout(current.currentTimeout)
+      }
+
+      current.client.removeAllListeners()
+      current.client.xmpp.disconnect()
       current.client.logout()
 
       TaxiService._accounts.delete(accountId)
@@ -925,83 +1091,28 @@ export class TaxiService {
           teamTech_Phoenix: 0,
         },
       }),
-      'Default:MatchmakingInfo_j': JSON.stringify({
-        MatchmakingInfo: {
-          currentIsland: {
-            island: JSON.stringify({
-              LinkId: 'campaign',
-              Session: {
-                iD: '',
-                joinInfo: {
-                  joinability: 'Joinable',
-                  sessionKey: '',
-                },
-              },
-              MatchmakingSettingsV2: {
-                '/Fortnite.com/Matchmaking:Region': 'EU',
-                'STW:Type': 'StormShield',
-                'STW:MatchType': 'NewMatch',
-                'STW:Theater': '',
-                'STW:WUID': '',
-              },
-            }),
-            timestamp: 0,
-            bUsingGracefulUpgrade: false,
-            matchmakingId: '',
-            bBackfill: false,
-            bForceFreshSession: false,
-          },
-          bIsEligible: false,
-          islandSelection: {
-            island: JSON.stringify({
-              LinkId: 'campaign',
-              Session: {
-                iD: '',
-                joinInfo: {
-                  joinability: 'Joinable',
-                  sessionKey: '',
-                },
-              },
-              MatchmakingSettingsV2: {
-                '/Fortnite.com/Matchmaking:Region': 'EU',
-                'STW:Type': 'StormShield',
-                'STW:MatchType': 'NewMatch',
-                'STW:Theater': '',
-                'STW:WUID': '',
-              },
-            }),
-            timestamp: 1795312589,
-            bUsingGracefulUpgrade: false,
-            matchmakingId: '',
-            bBackfill: false,
-            bForceFreshSession: true,
-          },
-          readyStatus: 'NotReady',
-          result: 'CanceledUser',
-          bHasOwnerStartedMM: false,
-          flags: 0,
-          priority: 1,
-          stayTogetherHash: 0,
-          forkHandle: '',
-          forkAccess: '',
-        },
-      }),
+      // Same fields as the VzTaxi bot (no readiness: it never readies up)
       'Default:PackedState_j': JSON.stringify({
         PackedState: {
           subGame: 'Campaign',
           location: 'PreLobby',
           gameMode: 'None',
-          voiceChatStatus: 'PartyVoice',
+          voiceChatStatus: 'Disabled',
           hasCompletedSTWTutorial: true,
           hasPurchasedSTW: true,
           platformSupportsSTW: true,
-          bReturnToLobbyAndReadyUp: false,
-          bHideReadyUp: false,
           bDownloadOnDemandActive: false,
           bIsPartyLFG: false,
-          bShouldRecordPartyChannel: false,
+          bRecVoice: false,
+          bRecText: false,
+          bIsInAllSelectExperiment: false,
+          bAllowEmoteBeatSyncing: true,
+          bUploadLogs: false,
         },
       }),
+      'Default:MatchmakingInfo_j': TaxiService.ineligibleMatchmakingInfo(
+        accountService,
+      ),
       ...newMetaInfo,
     }
 
@@ -1015,7 +1126,50 @@ export class TaxiService {
     } catch {
       //
     }
+
+    // Re-send it in case fnbr publishes its default meta again after joining
+    accountService.client.setTimeout(() => {
+      accountService.client.party?.me
+        ?.sendPatch({
+          'Default:MatchmakingInfo_j':
+            TaxiService.ineligibleMatchmakingInfo(accountService),
+        })
+        .catch(() => {})
+    }, 3_000)
   }
+
+  /**
+   * The key to a working taxi. fnbr publishes MatchmakingInfo with
+   * bIsEligible: true, so the game counts the taxi as a player who must be
+   * ready, or with the leader in Hestia, before launching: "waiting"
+   * forever. Working taxis (VzTaxi) publish bIsEligible: false and
+   * NotReady: the game leaves them out of matchmaking and launches.
+   */
+  private static ineligibleMatchmakingInfo(accountService: AccountService) {
+    let current: Record<string, unknown> = {}
+
+    try {
+      const raw = accountService.client.party?.me?.meta?.schema?.[
+        'Default:MatchmakingInfo_j'
+      ] as string | undefined
+      current = raw ? (JSON.parse(raw)?.MatchmakingInfo ?? {}) : {}
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    } catch (error) {
+      //
+    }
+
+    return JSON.stringify({
+      MatchmakingInfo: {
+        ...current,
+        bIsEligible: false,
+        bHasOwnerStartedMM: false,
+        readyStatus: 'NotReady',
+        readyStatusMMId: '',
+        result: 'CanceledUser',
+      },
+    })
+  }
+
 
   private static async refreshData(
     accountId: string,
@@ -1100,7 +1254,7 @@ export class TaxiService {
             actionsNewValueActiveStatus.trim().length > 0
               ? actionsNewValueActiveStatus.trim()
               : 'Libre',
-            'away',
+            'online',
           )
         } else if (
           automationAccount.actions.busyStatus !==
@@ -1111,7 +1265,7 @@ export class TaxiService {
             actionsNewValueBusyStatus.trim().length > 0
               ? actionsNewValueBusyStatus.trim()
               : 'Ocupado',
-            'away',
+            'online',
           )
         }
 

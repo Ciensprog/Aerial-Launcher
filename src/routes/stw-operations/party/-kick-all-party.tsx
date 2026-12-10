@@ -3,8 +3,13 @@ import { useTranslation } from 'react-i18next'
 
 import { Combobox } from '../../../components/ui/extended/combobox'
 import { Button } from '../../../components/ui/button'
-import { Card, CardContent } from '../../../components/ui/card'
-import { Switch } from '../../../components/ui/switch'
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '../../../components/ui/card'
 
 import { useCustomizableMenuSettingsVisibility } from '../../../hooks/settings'
 import { useKickAllPartyForm } from '../../../hooks/stw-operations/party'
@@ -15,13 +20,12 @@ import { cn } from '../../../lib/utils'
 export function KickAllPartyCard() {
   const { t } = useTranslation(['stw-operations', 'general'])
 
-  const { changeClaimState, claimState, setValue, value } =
-    useKickAllPartyForm()
+  const { setValue, value } = useKickAllPartyForm()
   const { customFilter, hasValues, options } = useComboboxAccounts({
     value,
   })
   const { isPending, onKick } = useKickActions({
-    claimState,
+    claimState: false,
     value,
     callbackName: 'notificationKick',
   })
@@ -29,17 +33,13 @@ export function KickAllPartyCard() {
     useCustomizableMenuSettingsVisibility()
 
   return (
-    <Card className="max-w-lg w-full">
-      <CardContent className="grid gap-4 pt-6">
-        <div className="flex items-center justify-between">
-          {t('party.claim.title')}
-          <Switch
-            checked={claimState}
-            onCheckedChange={changeClaimState}
-            disabled={!hasValues}
-          />
-        </div>
-        <div className="flex gap-4">
+    <Card className="flex flex-col h-full w-full">
+      <CardHeader className="pb-0 space-y-1.5">
+        <CardTitle className="text-base">{t('party.kick.title')}</CardTitle>
+        <CardDescription>{t('party.kick.description')}</CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col flex-grow gap-4 pt-4">
+        <div className="flex gap-4 items-center mt-auto">
           <Combobox
             placeholder={t('form.accounts.select', {
               ns: 'general',
@@ -60,7 +60,7 @@ export function KickAllPartyCard() {
             onChange={setValue}
           />
           <Button
-            className="relative"
+            className="relative shrink-0"
             size="sm"
             onClick={onKick()}
             disabled={!hasValues}
@@ -70,7 +70,7 @@ export function KickAllPartyCard() {
             </span>
             <span
               className={cn(
-                'flex-shrink-0 leading-4 text-balance truncate w-[5.3125rem]',
+                'leading-4 whitespace-nowrap',
                 {
                   'opacity-0 select-none': isPending,
                 }

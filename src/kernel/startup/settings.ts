@@ -88,8 +88,16 @@ export class SettingsManager {
       claimingRewards:
         result.settings.claimingRewards ??
         defaultSettingsData.claimingRewards,
+      clearBrXpRewards:
+        result.settings.clearBrXpRewards ??
+        defaultSettingsData.clearBrXpRewards ??
+        true,
       customProcess:
         result.settings.customProcess ?? defaultSettingsData.customProcess,
+      helperAccountId:
+		result.settings.helperAccountId ??
+		defaultSettingsData.helperAccountId ??
+		'',
       missionInterval:
         result.settings.missionInterval ??
         defaultSettingsData.missionInterval,
@@ -113,6 +121,10 @@ export class SettingsManager {
     const mergedSettings: Required<Settings> = {
       ...currentSettings,
       ...settings,
+      helperAccountId:
+        settings.helperAccountId !== undefined
+          ? settings.helperAccountId
+          : currentSettings.helperAccountId,
     }
 
     if (

@@ -1,3 +1,4 @@
+import type { IpcRendererEvent } from 'electron'
 import type { AccountData } from '../../../types/accounts'
 
 import { ipcRenderer } from 'electron'
@@ -23,6 +24,30 @@ export function notificationClientQuestLogin(
     removeListener: () =>
       rendererInstance.removeListener(
         ElectronAPIEventKeys.SaveQuestsNotification,
+        customCallback
+      ),
+  }
+}
+
+export function claimDailyQuests(accounts: Array<AccountData>) {
+  ipcRenderer.send(ElectronAPIEventKeys.DailyQuestsClaim, accounts)
+}
+
+export function notificationClaimDailyQuests(
+  callback: (total: number) => Promise<void>
+) {
+  const customCallback = (_: IpcRendererEvent, total: number) => {
+    callback(total).catch(() => {})
+  }
+  const rendererInstance = ipcRenderer.on(
+    ElectronAPIEventKeys.DailyQuestsClaimNotification,
+    customCallback
+  )
+
+  return {
+    removeListener: () =>
+      rendererInstance.removeListener(
+        ElectronAPIEventKeys.DailyQuestsClaimNotification,
         customCallback
       ),
   }
