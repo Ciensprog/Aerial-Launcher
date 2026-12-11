@@ -14,6 +14,15 @@
     "title": "パーティー全員をキック",
     "description": "リーダーが全員をミッションからキックし、その後ヘルパーアカウントを使って自分も退出します（設定されている場合）。"
   },
+  "claim": {
+    "title": "ミッション終了後に報酬を受け取る",
+    "form": {
+      "submit-button": "報酬を受け取る"
+    },
+    "notifications": {
+      "success": "報酬を受け取りました"
+    }
+  },
   "leave": {
     "form": {
       "submit-button": "離脱"

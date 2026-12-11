@@ -10,6 +10,15 @@
     "title": "Expulsar a todos",
     "description": "El líder expulsa a todo el grupo de la misión y después sale él mismo, usando la cuenta Helper (si hay una configurada)."
   },
+  "claim": {
+    "title": "Reclamar recompensas al dejar el grupo",
+    "form": {
+      "submit-button": "Reclamar Recompensas"
+    },
+    "notifications": {
+      "success": "Recompensas reclamadas"
+    }
+  },
   "leave": {
     "form": {
       "submit-button": "Dejar Grupo"

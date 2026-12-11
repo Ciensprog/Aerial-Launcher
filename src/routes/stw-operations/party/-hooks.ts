@@ -163,6 +163,53 @@ export function useKickActions({
   }
 }
 
+export function useClaimActions({
+  value,
+}: {
+  value: Array<ComboboxOption>
+}) {
+  const { t } = useTranslation(['stw-operations'])
+
+  const { accountList } = useGetAccounts()
+  const [isPending, setIsPending] = useState(false)
+
+  useEffect(() => {
+    const listener = window.electronAPI.notificationClaimRewards(
+      async () => {
+        setIsPending(false)
+
+        toast(t('party.claim.notifications.success'))
+      }
+    )
+
+    return () => {
+      listener.removeListener()
+    }
+  }, [])
+
+  const onClaim = () => {
+    if (isPending) {
+      return
+    }
+
+    const accounts = value
+      .map((option) => accountList[option.value])
+      .filter((account) => account !== undefined)
+
+    if (accounts.length > 0) {
+      setIsPending(true)
+
+      window.electronAPI.claimRewards(accounts)
+    }
+  }
+
+  return {
+    isPending,
+
+    onClaim,
+  }
+}
+
 export function useClaimedRewardsNotifications() {
   const { updateData } = useClaimedRewards()
 

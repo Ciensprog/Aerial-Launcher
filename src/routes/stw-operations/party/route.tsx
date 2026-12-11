@@ -12,6 +12,7 @@ import {
   BreadcrumbSeparator,
 } from '../../../components/ui/breadcrumb'
 
+import { ClaimRewardsCard } from './-claim-rewards'
 import { InviteCard } from './-invite'
 import { KickAllPartyCard } from './-kick-all-party'
 import { LeaveMissionCard } from './-leave-mission'
@@ -57,6 +58,7 @@ export function RouteComponent() {
               <LeaveMissionCard />
               <LeavePartyCard />
             </div>
+            <ClaimRewardsCard />
             <InviteCard />
           </div>
         </div>
