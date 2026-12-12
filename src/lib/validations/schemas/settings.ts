@@ -61,6 +61,7 @@ export const customizableMenuSettingsSchema = z
   .object({
     currentAlerts: z.boolean().default(true),
     gamesLauncher: z.boolean().default(true),
+    explorerProfiles: z.boolean().default(true),
 
     stwOperations: z.boolean().default(true),
     autoKick: z.boolean().default(true),

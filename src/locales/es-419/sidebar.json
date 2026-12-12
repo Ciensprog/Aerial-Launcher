@@ -59,5 +59,8 @@
     "release": "Versión {{version}}",
     "all-releases": "Todas las Versiones"
   },
-  "current-alerts": "Alertas actuales"
+  "current-alerts": "Alertas actuales",
+  "explorer-profiles": {
+    "title": "Perfiles de Navegador"
+  }
 }

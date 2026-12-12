@@ -549,6 +549,21 @@ export function SidebarMenu({
             {t('games-launcher.title')}
           </Link>
         )}
+        {getMenuOptionVisibility('explorerProfiles') && (
+          <Link
+            to="/explorer-profiles"
+            className={cn(
+              'pl-3 py-2 text-muted-foreground',
+              currentClassNameHover,
+            )}
+            activeProps={{
+              className: cn(activeClassName),
+            }}
+            onClick={goToPage}
+          >
+            {t('explorer-profiles.title')}
+          </Link>
+        )}
       </>
     ),
     advancedMode: (

@@ -60,5 +60,8 @@
   "version": {
     "release": "Release v{{version}}",
     "all-releases": "All Releases"
+  },
+  "explorer-profiles": {
+    "title": "Explorer Profiles"
   }
 }

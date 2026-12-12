@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ExplorerProfilesRouteRouteImport } from './routes/explorer-profiles/route'
 import { Route as GamesLauncherRouteRouteImport } from './routes/games-launcher/route'
 import { Route as SettingsRouteRouteImport } from './routes/settings/route'
 import { Route as AccountManagementDevicesAuthRouteRouteImport } from './routes/account-management/devices-auth/route'
@@ -40,6 +41,11 @@ import { Route as AccountsAddTypeRouteImport } from './routes/accounts/add/$type
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ExplorerProfilesRouteRoute = ExplorerProfilesRouteRouteImport.update({
+  id: '/explorer-profiles',
+  path: '/explorer-profiles',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GamesLauncherRouteRoute = GamesLauncherRouteRouteImport.update({
@@ -194,6 +200,7 @@ const AccountsAddTypeRoute = AccountsAddTypeRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/explorer-profiles': typeof ExplorerProfilesRouteRoute
   '/games-launcher': typeof GamesLauncherRouteRoute
   '/settings': typeof SettingsRouteRoute
   '/account-management/devices-auth': typeof AccountManagementDevicesAuthRouteRoute
@@ -223,6 +230,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/explorer-profiles': typeof ExplorerProfilesRouteRoute
   '/games-launcher': typeof GamesLauncherRouteRoute
   '/settings': typeof SettingsRouteRoute
   '/account-management/devices-auth': typeof AccountManagementDevicesAuthRouteRoute
@@ -253,6 +261,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/explorer-profiles': typeof ExplorerProfilesRouteRoute
   '/games-launcher': typeof GamesLauncherRouteRoute
   '/settings': typeof SettingsRouteRoute
   '/account-management/devices-auth': typeof AccountManagementDevicesAuthRouteRoute
@@ -284,6 +293,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/explorer-profiles'
     | '/games-launcher'
     | '/settings'
     | '/account-management/devices-auth'
@@ -313,6 +323,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/explorer-profiles'
     | '/games-launcher'
     | '/settings'
     | '/account-management/devices-auth'
@@ -342,6 +353,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/explorer-profiles'
     | '/games-launcher'
     | '/settings'
     | '/account-management/devices-auth'
@@ -372,6 +384,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ExplorerProfilesRouteRoute: typeof ExplorerProfilesRouteRoute
   GamesLauncherRouteRoute: typeof GamesLauncherRouteRoute
   SettingsRouteRoute: typeof SettingsRouteRoute
   AccountManagementDevicesAuthRouteRoute: typeof AccountManagementDevicesAuthRouteRoute
@@ -407,6 +420,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/explorer-profiles': {
+      id: '/explorer-profiles'
+      path: '/explorer-profiles'
+      fullPath: '/explorer-profiles'
+      preLoaderRoute: typeof ExplorerProfilesRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/games-launcher': {
@@ -596,6 +616,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ExplorerProfilesRouteRoute: ExplorerProfilesRouteRoute,
   GamesLauncherRouteRoute: GamesLauncherRouteRoute,
   SettingsRouteRoute: SettingsRouteRoute,
   AccountManagementDevicesAuthRouteRoute:

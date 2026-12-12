@@ -92,6 +92,19 @@ function GamesLauncherSection() {
           onCheckedChange={updateMenuOption('gamesLauncher')}
         />
       </div>
+      <div className="item main">
+        <Label
+          className="title text-lg"
+          htmlFor="explorer-profiles"
+        >
+          {t('explorer-profiles.title')}
+        </Label>
+        <Switch
+          id="explorer-profiles"
+          checked={getMenuOptionVisibility('explorerProfiles')}
+          onCheckedChange={updateMenuOption('explorerProfiles')}
+        />
+      </div>
     </div>
   )
 }

@@ -56,6 +56,7 @@ import { CustomProcess } from './core/custom-process'
 import { DevicesAuthManager } from './core/devices-auth'
 import { EULATracking } from './core/eula-tracking'
 import { FriendsManagement } from './core/friends'
+import { ExplorerProfiles, type BrowserId } from './core/explorer-profiles'
 import { FortniteLauncher } from './core/launcher'
 import { GamesLauncher } from './core/games-launcher'
 import {
@@ -103,6 +104,38 @@ import {
   type BuyOfferPayload,
   type LlamaOpenSettings,
 } from './core/stw-shop'
+
+ipcMain.handle('explorer-profiles:list', async () => {
+  return ExplorerProfiles.list()
+})
+
+ipcMain.handle(
+  'explorer-profiles:save-config',
+  async (
+    _event,
+    patch: Parameters<typeof ExplorerProfiles.saveConfig>[0],
+  ) => {
+    return ExplorerProfiles.saveConfig(patch)
+  },
+)
+
+ipcMain.handle(
+  'explorer-profiles:create',
+  async (_event, name: string, browser: BrowserId) => {
+    return ExplorerProfiles.createAerialProfile(name, browser)
+  },
+)
+
+ipcMain.handle('explorer-profiles:delete', async (_event, id: string) => {
+  return ExplorerProfiles.deleteAerialProfile(id)
+})
+
+ipcMain.handle(
+  'explorer-profiles:open',
+  async (_event, keys: Array<string>) => {
+    return ExplorerProfiles.open(Array.isArray(keys) ? keys : [])
+  },
+)
 
 ipcMain.handle(
   'friends:player:lookup',
