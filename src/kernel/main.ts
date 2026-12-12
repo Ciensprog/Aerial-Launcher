@@ -58,6 +58,7 @@ import { DevicesAuthManager } from './core/devices-auth'
 import { EULATracking } from './core/eula-tracking'
 import { FriendsManagement } from './core/friends'
 import { DeviceAuthCheck } from './core/device-auth-check'
+import { VBucksGrind } from './core/vbucks-grind'
 import { ExplorerProfiles, type BrowserId } from './core/explorer-profiles'
 import { FortniteLauncher } from './core/launcher'
 import { GamesLauncher } from './core/games-launcher'
@@ -106,6 +107,19 @@ import {
   type BuyOfferPayload,
   type LlamaOpenSettings,
 } from './core/stw-shop'
+
+ipcMain.handle(
+  'vbucks-grind:check',
+  async (_, accountIds: Array<string>) => {
+    if (!Array.isArray(accountIds)) {
+      return []
+    }
+
+    return VBucksGrind.check(
+      accountIds.filter((item) => typeof item === 'string'),
+    )
+  },
+)
 
 ipcMain.handle('accounts:check-device-auth', async () => {
   return DeviceAuthCheck.checkAll()

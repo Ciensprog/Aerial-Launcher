@@ -14,6 +14,7 @@ import * as customizableMenuActions from './preload-actions/customizable-menu'
 import * as devicesAuthActions from './preload-actions/devices-auth'
 import * as eventActions from './preload-actions/events'
 import * as deviceAuthCheckActions from './preload-actions/device-auth-check'
+import * as vbucksGrindActions from './preload-actions/vbucks-grind'
 import * as explorerProfilesActions from './preload-actions/explorer-profiles'
 import * as friendsActions from './preload-actions/friends'
 import * as gamesLauncherActions from './preload-actions/games-launcher'
@@ -45,6 +46,7 @@ export const availableElectronAPIs = {
   ...devicesAuthActions,
   ...eventActions,
   ...deviceAuthCheckActions,
+  ...vbucksGrindActions,
   ...explorerProfilesActions,
   ...friendsActions,
   ...gamesLauncherActions,

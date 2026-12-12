@@ -189,21 +189,21 @@ export function SidebarMenu({
                     </Link>
                   </li>
                 )}
-        {getMenuOptionVisibility('stwShop') && (
-        <li className="item">
-          <Link
-            to="/stw-operations/stw-shop"
-            className={cn(currentClassNameHover)}
-            activeProps={{
-            className: cn(activeClassName),
-            }}
-            onClick={goToPage}
-          onAuxClick={whatIsThis()}
-            >
-          {t('stw-operations.options.stw-shop')}
-          </Link>
-        </li>
-        )}
+                {getMenuOptionVisibility('party') && (
+                  <li className="item">
+                    <Link
+                      to="/stw-operations/party"
+                      className={currentClassNameHover}
+                      activeProps={{
+                        className: cn(activeClassName),
+                      }}
+                      onClick={goToPage}
+                      onAuxClick={whatIsThis()}
+                    >
+                      {t('stw-operations.options.party')}
+                    </Link>
+                  </li>
+                )}
                 {getMenuOptionVisibility('taxiService') && (
                   <li className="item">
                     <Link
@@ -266,36 +266,6 @@ export function SidebarMenu({
                   </Link>
                 </li>
                 )}
-                {getMenuOptionVisibility('party') && (
-                  <li className="item">
-                    <Link
-                      to="/stw-operations/party"
-                      className={currentClassNameHover}
-                      activeProps={{
-                        className: cn(activeClassName),
-                      }}
-                      onClick={goToPage}
-                      onAuxClick={whatIsThis()}
-                    >
-                      {t('stw-operations.options.party')}
-                    </Link>
-                  </li>
-                )}
-                {getMenuOptionVisibility('saveQuests') && (
-                  <li className="item">
-                    <Link
-                      to="/stw-operations/save-quests"
-                      className={currentClassNameHover}
-                      activeProps={{
-                        className: cn(activeClassName),
-                      }}
-                      onClick={goToPage}
-                      onAuxClick={whatIsThis()}
-                    >
-                      {t('stw-operations.options.save-quests')}
-                    </Link>
-                  </li>
-                )}
                 {getMenuOptionVisibility('dailyQuests') && (
                   <li className="item">
                     <Link
@@ -308,6 +278,36 @@ export function SidebarMenu({
                       onAuxClick={whatIsThis()}
                     >
                       {t('stw-operations.options.daily-quests')}
+                    </Link>
+                  </li>
+                )}
+        {getMenuOptionVisibility('stwShop') && (
+        <li className="item">
+          <Link
+            to="/stw-operations/stw-shop"
+            className={cn(currentClassNameHover)}
+            activeProps={{
+            className: cn(activeClassName),
+            }}
+            onClick={goToPage}
+          onAuxClick={whatIsThis()}
+            >
+          {t('stw-operations.options.stw-shop')}
+          </Link>
+        </li>
+        )}
+                {getMenuOptionVisibility('saveQuests') && (
+                  <li className="item">
+                    <Link
+                      to="/stw-operations/save-quests"
+                      className={currentClassNameHover}
+                      activeProps={{
+                        className: cn(activeClassName),
+                      }}
+                      onClick={goToPage}
+                      onAuxClick={whatIsThis()}
+                    >
+                      {t('stw-operations.options.save-quests')}
                     </Link>
                   </li>
                 )}

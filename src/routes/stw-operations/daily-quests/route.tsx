@@ -35,6 +35,7 @@ import { parseResource } from '../../../lib/parsers/resources'
 import { cn, parseCustomDisplayName } from '../../../lib/utils'
 
 import { useDailyQuestsData } from './-hooks'
+import { VBucksGrind } from './-vbucks-grind'
 
 export const Route = createRoute({
   getParentRoute: () => RootRoute,
@@ -180,7 +181,10 @@ function Content() {
   return (
     <>
       <div className="flex flex-grow mb-10">
-        <div className="flex justify-center w-full">
+        <div className="flex flex-col gap-4 items-center w-full">
+          <div className="max-w-2xl w-full xl:max-w-6xl">
+            <VBucksGrind />
+          </div>
           <div className="gap-4 grid items-start max-w-2xl w-full xl:grid-cols-2 xl:max-w-6xl">
             <div className="space-y-4">
               <Card className="w-full">

@@ -303,7 +303,7 @@ export class MCPDailyQuests {
   }
 }
 
-function isFounder(profile: MCPQueryProfileChanges['profile']) {
+export function isFounder(profile: MCPQueryProfileChanges['profile']) {
   return Object.values(profile?.items ?? {}).some(
     (item) =>
       `${(item as { templateId?: string })?.templateId ?? ''}`.toLowerCase() ===
@@ -353,7 +353,7 @@ function parseDailyQuests(
   return quests
 }
 
-function parseDailyQuestProgress(
+export function parseDailyQuestProgress(
   attributes: Record<string, unknown>,
 ): number {
   return Object.entries(attributes)
@@ -368,7 +368,7 @@ function parseDailyQuestProgress(
     }, 0)
 }
 
-function formatQuestName(templateId: string) {
+export function formatQuestName(templateId: string) {
   const cleaned = templateId
     .replace(/^Quest:/i, '')
     .replace(/^Daily_/i, '')

@@ -148,19 +148,6 @@ function STWOperationsSection() {
         <div className="item">
           <Label
             className="title"
-            htmlFor="taxi-service"
-          >
-            {t('stw-operations.options.taxi-service')}
-          </Label>
-          <Switch
-            id="taxi-service"
-            checked={getMenuOptionVisibility('taxiService')}
-            onCheckedChange={updateMenuOption('taxiService')}
-          />
-        </div>
-        <div className="item">
-          <Label
-            className="title"
             htmlFor="party"
           >
             {t('stw-operations.options.party')}
@@ -174,14 +161,27 @@ function STWOperationsSection() {
         <div className="item">
           <Label
             className="title"
-            htmlFor="save-quests"
+            htmlFor="taxi-service"
           >
-            {t('stw-operations.options.save-quests')}
+            {t('stw-operations.options.taxi-service')}
           </Label>
           <Switch
-            id="save-quests"
-            checked={getMenuOptionVisibility('saveQuests')}
-            onCheckedChange={updateMenuOption('saveQuests')}
+            id="taxi-service"
+            checked={getMenuOptionVisibility('taxiService')}
+            onCheckedChange={updateMenuOption('taxiService')}
+          />
+        </div>
+        <div className="item">
+          <Label
+            className="title"
+            htmlFor="custom-status"
+          >
+            {t('stw-operations.options.custom-status')}
+          </Label>
+          <Switch
+            id="custom-status"
+            checked={getMenuOptionVisibility('customStatus')}
+            onCheckedChange={updateMenuOption('customStatus')}
           />
         </div>
         <div className="item">
@@ -195,6 +195,32 @@ function STWOperationsSection() {
             id="daily-quests"
             checked={getMenuOptionVisibility('dailyQuests')}
             onCheckedChange={updateMenuOption('dailyQuests')}
+          />
+        </div>
+        <div className="item">
+          <Label
+            className="title"
+            htmlFor="stw-shop"
+          >
+            {t('stw-operations.options.stw-shop')}
+          </Label>
+          <Switch
+            id="stw-shop"
+            checked={getMenuOptionVisibility('stwShop')}
+            onCheckedChange={updateMenuOption('stwShop')}
+          />
+        </div>
+        <div className="item">
+          <Label
+            className="title"
+            htmlFor="save-quests"
+          >
+            {t('stw-operations.options.save-quests')}
+          </Label>
+          <Switch
+            id="save-quests"
+            checked={getMenuOptionVisibility('saveQuests')}
+            onCheckedChange={updateMenuOption('saveQuests')}
           />
         </div>
         <div className="item">
@@ -260,32 +286,6 @@ function STWOperationsSection() {
             id="unlock"
             checked={getMenuOptionVisibility('unlock')}
             onCheckedChange={updateMenuOption('unlock')}
-          />
-        </div>
-        <div className="item">
-          <Label
-            className="title"
-            htmlFor="custom-status"
-          >
-            {t('stw-operations.options.custom-status')}
-          </Label>
-          <Switch
-            id="custom-status"
-            checked={getMenuOptionVisibility('customStatus')}
-            onCheckedChange={updateMenuOption('customStatus')}
-          />
-        </div>
-        <div className="item">
-          <Label
-            className="title"
-            htmlFor="stw-shop"
-          >
-            {t('stw-operations.options.stw-shop')}
-          </Label>
-          <Switch
-            id="stw-shop"
-            checked={getMenuOptionVisibility('stwShop')}
-            onCheckedChange={updateMenuOption('stwShop')}
           />
         </div>
       </div>
