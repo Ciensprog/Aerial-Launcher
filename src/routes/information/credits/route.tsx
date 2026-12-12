@@ -38,7 +38,65 @@ type HistoryGroup = {
   items: Array<[date: string, text: string]>
 }
 
-const history: Record<'kuda' | 'Vz', Array<HistoryGroup>> = {
+const history: Record<'Ciensprog' | 'kuda' | 'Vz', Array<HistoryGroup>> = {
+  Ciensprog: [
+    {
+      version: 'v1.1.0 - v1.3.0 (March - May 2024)',
+      items: [
+        ['Mar 30', 'First release of Aerial Launcher'],
+        ['Apr 23', 'Exchange codes generated with launcherAppClient2'],
+        ['Apr 29', 'Hide sensitive data'],
+        ['May 3', 'Custom display names for accounts'],
+      ],
+    },
+    {
+      version: 'v1.4.0 - v1.8.0 (May - August 2024)',
+      items: [
+        ['May 12', 'Account groups and tags'],
+        ['May 14', 'Save Quests'],
+        ['Jul 1', 'Party management'],
+        ['Jul 5', 'Homebase Name'],
+        ['Jul 9', 'Advanced Mode (developer features)'],
+        ['Jul 27', 'XP Boosts management'],
+        ['Jul 28', 'Recently invited players'],
+        ['Aug 12', 'Auto kick and auto claim'],
+        ['Aug 25', 'Auto-pin Urns'],
+        ['Aug 27', 'Device Auth management'],
+      ],
+    },
+    {
+      version: 'v1.9.0 - v1.10.1 (October 2024 - January 2025)',
+      items: [
+        ['Oct 7', 'Redeem Codes'],
+        ['Oct 10', 'V-Bucks Information'],
+        ['Nov 2', 'More app settings'],
+        ['Nov 3', 'Account ordering'],
+        ['Nov 17', 'Current Alerts'],
+        ['Jan 6', 'Translations (internationalization)'],
+      ],
+    },
+    {
+      version: 'v1.11.0 - v1.11.1 (April 2025)',
+      items: [['Apr 22', 'Auto Llamas']],
+    },
+    {
+      version: 'v1.12.0 - v1.12.3 (May 2025 - March 2026)',
+      items: [
+        ['May 1', 'Kill custom processes'],
+        [
+          'Feb 15',
+          'Taxi Service, reload service, new token generation and detect path button',
+        ],
+        ['Feb 16', 'Resources loaded locally, mission sync and automatic restart'],
+        ['Feb 20', 'Auto kick detection fixes'],
+        ['Mar 20', 'Automation fixes and new resources'],
+      ],
+    },
+    {
+      version: 'v1.14.0 (December 2026)',
+      items: [['Dec 10', 'Friends Management merged']],
+    },
+  ],
   kuda: [
     {
       version: 'v1.13.0 (November 2026)',
@@ -182,6 +240,7 @@ export function ComponentRoute() {
                   Ciensprog <ExternalLink className="h-3 w-3" />
                 </a>
                 <div>The one and only developer of Aerial Launcher.</div>
+                <ChangeHistory groups={history.Ciensprog} />
               </li>
               <li className="item">
                 <a
