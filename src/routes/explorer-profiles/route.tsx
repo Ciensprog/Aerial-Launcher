@@ -327,10 +327,10 @@ function ExplorerProfilesPage() {
                 </label>
                 <label className="flex gap-2 items-center">
                   <Switch
-                    checked={config?.appMode ?? true}
+                    checked={config?.appMode ?? false}
                     onCheckedChange={(appMode) => saveConfig({ appMode })}
                   />
-                  Window without tabs or address bar
+                  Clean window (no tabs, address bar or extension icons)
                 </label>
               </div>
             </div>

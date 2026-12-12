@@ -220,7 +220,8 @@ export class ExplorerProfiles {
   static async getConfig(): Promise<ExplorerProfilesConfig> {
     const defaults: ExplorerProfilesConfig = {
       url: DEFAULT_EXPLORER_URL,
-      appMode: true,
+      // Normal windows: tabs, address bar and extension icons visible
+      appMode: false,
       tile: true,
       links: {},
       aerialProfiles: [],
