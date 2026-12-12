@@ -100,7 +100,16 @@
   "account-customization": {
     "title": "Account Customization",
     "description": "Sometimes you could need a specific display name for identifying an account. If you want, you can change the current display name with a custom name.",
-    "note": "Note: this only applies visually to the Aerial accounts."
+    "note": "Note: this only applies visually to the Aerial accounts.",
+    "check": "Check device auths",
+    "checking": "Checking...",
+    "check-hint": "Asks Epic for a login with every account's saved device auth and marks the ones that stopped working.",
+    "status-ok": "Device auth works",
+    "status-invalid": "Device auth no longer works: remove the account and add it again",
+    "status-error": "Could not check: {{message}}",
+    "summary": "{{ok}} working, {{invalid}} broken, {{error}} could not be checked",
+    "remove": "Remove account",
+    "remove-confirm": "Confirm"
   },
   "form": {
     "submit": {

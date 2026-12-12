@@ -100,7 +100,16 @@
   "account-customization": {
     "title": "Personalización de la Cuenta",
     "description": "Algunas veces podrías necesitar especificar un nombre para identificar una cuenta. Si quieres, puedes cambiar el nombre actual con uno personalizado.",
-    "note": "Nota: Esto sólo aplica visualmente a las cuentas en Aerial."
+    "note": "Nota: Esto sólo aplica visualmente a las cuentas en Aerial.",
+    "check": "Comprobar device auths",
+    "checking": "Comprobando...",
+    "check-hint": "Pide a Epic un inicio de sesión con el device auth guardado de cada cuenta y marca las que han dejado de funcionar.",
+    "status-ok": "El device auth funciona",
+    "status-invalid": "El device auth ya no funciona: borra la cuenta y vuelve a añadirla",
+    "status-error": "No se pudo comprobar: {{message}}",
+    "summary": "{{ok}} funcionan, {{invalid}} rotas, {{error}} sin comprobar",
+    "remove": "Borrar cuenta",
+    "remove-confirm": "Confirmar"
   },
   "form": {
     "submit": {

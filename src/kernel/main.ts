@@ -56,6 +56,7 @@ import { CustomProcess } from './core/custom-process'
 import { DevicesAuthManager } from './core/devices-auth'
 import { EULATracking } from './core/eula-tracking'
 import { FriendsManagement } from './core/friends'
+import { DeviceAuthCheck } from './core/device-auth-check'
 import { ExplorerProfiles, type BrowserId } from './core/explorer-profiles'
 import { FortniteLauncher } from './core/launcher'
 import { GamesLauncher } from './core/games-launcher'
@@ -104,6 +105,10 @@ import {
   type BuyOfferPayload,
   type LlamaOpenSettings,
 } from './core/stw-shop'
+
+ipcMain.handle('accounts:check-device-auth', async () => {
+  return DeviceAuthCheck.checkAll()
+})
 
 ipcMain.handle('explorer-profiles:list', async () => {
   return ExplorerProfiles.list()

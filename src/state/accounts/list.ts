@@ -85,6 +85,7 @@ export const useAccountListStore = create<AccountListState>()(
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
       const { [accountId]: _current, ...accounts } = get().accounts
       const idsList = get().idsList
+      const currentSelected = get().selected
       const newSelected = Object.values(accounts)[0] as
         | AccountData
         | undefined
@@ -92,7 +93,13 @@ export const useAccountListStore = create<AccountListState>()(
       set({
         accounts,
         idsList: idsList.filter((currentId) => currentId !== accountId),
-        selected: newSelected?.accountId ?? null,
+        // Removing another account keeps the one that was selected
+        selected:
+          currentSelected &&
+          currentSelected !== accountId &&
+          accounts[currentSelected]
+            ? currentSelected
+            : (newSelected?.accountId ?? null),
       })
 
       return accounts

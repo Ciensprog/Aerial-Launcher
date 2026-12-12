@@ -29,6 +29,7 @@ const links = {
   HyperionCSharp: 'https://github.com/HyperionCSharp/EpicGamesAPIDocs',
   SaseQ: 'https://github.com/SaseQ',
   PRO100KatYT: 'https://github.com/PRO100KatYT',
+  Vz: 'https://github.com/AlekxanderVz',
   eric_guest1: '',
 }
 
@@ -164,6 +165,20 @@ export function ComponentRoute() {
                 <div>
                   Daily quests were implemented by SaseQ using research
                   done by PRO100KatYT.
+                </div>
+              </li>
+              <li className="item">
+                <a
+                  href={links.Vz}
+                  className="link"
+                  onClick={openURL(links.Vz)}
+                  onAuxClick={whatIsThis()}
+                >
+                  Vz <ExternalLink className="h-3 w-3" />
+                </a>
+                <div>
+                  Fixed auto-kick and the taxi service, and improved
+                  Automation, the STW Shop and the automatic daily quests.
                 </div>
               </li>
             </ul>
