@@ -44,6 +44,13 @@ const currentClassNameHover =
 // text-primary follows the accent colour (white/black on the default theme)
 const activeClassName = 'text-primary dark:text-primary'
 
+/**
+ * Same box for every ACTIVE / ISSUE badge in the menu (fixed height, so
+ * Automation, Taxi Service and Custom Status always match).
+ */
+const STATUS_BADGE_CLASS =
+  'border box-border flex font-bold h-4 items-center leading-none px-2 rounded shrink-0 text-[0.65rem] uppercase'
+
 export function SidebarMenu({
   onOpenChange,
 }: {
@@ -163,7 +170,7 @@ export function SidebarMenu({
                         {status !== null && (
                           <span
                             className={cn(
-                              'border flex font-bold items-center leading-none px-2 rounded text-[0.65rem] uppercase',
+                              STATUS_BADGE_CLASS,
                               status === AutomationStatusType.ISSUE
                                 ? 'border-yellow-600 text-yellow-600'
                                 : 'border-green-600 text-green-600',
@@ -213,7 +220,7 @@ export function SidebarMenu({
                         {tsStatus !== null && (
                           <span
                             className={cn(
-                              'border flex font-bold items-center leading-none px-2 rounded text-[0.65rem] uppercase',
+                              STATUS_BADGE_CLASS,
                               tsStatus === AutomationStatusType.ISSUE
                                 ? 'border-yellow-600 text-yellow-600'
                                 : 'border-green-600 text-green-600',
@@ -246,7 +253,12 @@ export function SidebarMenu({
                     <span className="flex flex-wrap gap-x-2 gap-y-0.5 items-center">
                       {t('stw-operations.options.custom-status')}
                       {customStatusActive && (
-                        <span className="border flex font-bold items-center leading-none px-2 rounded text-[0.65rem] uppercase border-green-600 text-green-600">
+                        <span
+                          className={cn(
+                            STATUS_BADGE_CLASS,
+                            'border-green-600 text-green-600',
+                          )}
+                        >
                           {t('stw-operations.auto-kick-status.active')}
                         </span>
                       )}
