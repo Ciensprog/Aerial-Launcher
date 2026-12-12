@@ -23,6 +23,7 @@ import { LoadFriends } from './bootstrap/components/load-friends'
 import { LoadGroups } from './bootstrap/components/load-groups'
 import { LoadSettings } from './bootstrap/components/load-settings'
 import { LoadTags } from './bootstrap/components/load-tags'
+import { KeyboardBindingsListener } from './bootstrap/components/keyboard-bindings-listener'
 
 import { SonnerToaster } from './components/ui/sonner'
 import { Toaster } from './components/ui/toaster'
@@ -50,6 +51,7 @@ root.render(
     <ThemeProvider>
       <LoadSettings />
       <LoadTags />
+      <KeyboardBindingsListener />
       <LoadGroups />
       <LoadAccounts />
       <LoadFriends />

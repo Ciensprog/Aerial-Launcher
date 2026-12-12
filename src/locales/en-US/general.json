@@ -89,7 +89,8 @@
     "button": "Launch Game",
     "notifications": {
       "success": "The game has been launched with the account {{name}}",
-      "error": "An error has occurred launching game with account {{name}}, try again later"
+      "error": "An error has occurred launching game with account {{name}}, try again later",
+      "not-found": "Fortnite was not found. Check the Fortnite path in Settings (the new Epic Games Launcher installs it in C:\\Users\\<you>\\Epic Games\\Fortnite)."
     }
   },
   "close-game": {

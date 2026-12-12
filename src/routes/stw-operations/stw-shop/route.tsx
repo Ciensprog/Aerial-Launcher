@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { createRoute } from '@tanstack/react-router'
-import { UpdateIcon } from '@radix-ui/react-icons'
+import { GearIcon, UpdateIcon } from '@radix-ui/react-icons'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -21,6 +21,11 @@ import {
   CardHeader,
   CardTitle,
 } from '../../../components/ui/card'
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '../../../components/ui/popover'
 import { ScrollArea } from '../../../components/ui/scroll-area'
 import { defaultColor } from '../../../config/constants/colors'
 import { BulkTags, getBulkTags } from '../../../config/constants/tags'
@@ -208,6 +213,8 @@ function getOfferMaxQty(item: ShopOfferItem, isBulkMode = false): number {
   if (item.limit > 0) return item.limit
   return 99
 }
+
+const GOLD_CURRENCY_KEY = 'eventcurrency_scaling'
 
 function normalizeCurrencyKey(raw: string): string {
   const lower = (raw || '').toLowerCase()
@@ -699,6 +706,67 @@ function StwShopContent() {
     const key = normalizeCurrencyKey(item.currencySubType || item.currency)
     const remaining = getSingleAccountRemainingForKey(key)
     return Math.min(stockMax, Math.max(0, Math.floor(remaining / item.price)))
+  }
+
+  /**
+   * "Buy everything": every Gold offer (event + weekly) that still has stock.
+   * Unlimited offers (limit -1, e.g. Rare/Epic Schematic) are left out, there
+   * is no "everything" for them. Bulk Mode buys each offer's full limit on
+   * every selected account (accounts that already own it just fail that one).
+   */
+  const buyAllEntries = useMemo(() => {
+    if (!data) return []
+    return [...data.exchange.eventItems, ...data.exchange.weeklyItems]
+      .filter(
+        (item) =>
+          item.price > 0 &&
+          item.limit > 0 &&
+          normalizeCurrencyKey(item.currencySubType || item.currency) ===
+            GOLD_CURRENCY_KEY,
+      )
+      .map((item) => ({
+        item,
+        quantity: bulkMode ? item.limit : (item.remaining ?? item.limit),
+      }))
+      .filter(({ quantity }) => quantity > 0)
+  }, [data, bulkMode])
+
+  const buyAllGoldPerAccount = buyAllEntries.reduce(
+    (total, { item, quantity }) => total + item.price * quantity,
+    0,
+  )
+  const buyAllGoldTotal = buyAllGoldPerAccount * bulkMultiplier
+  const buyAllGoldIcon =
+    balanceByKey.get(GOLD_CURRENCY_KEY)?.imageUrl ??
+    buyAllEntries[0]?.item.currencyImageUrl ??
+    null
+  const buyAllGoldAvailable =
+    !bulkMode && data
+      ? (data.allCurrencies?.[GOLD_CURRENCY_KEY] ??
+        balanceByKey.get(GOLD_CURRENCY_KEY)?.quantity ??
+        0)
+      : null
+  const buyAllNotEnoughGold =
+    buyAllGoldAvailable !== null && buyAllGoldAvailable < buyAllGoldTotal
+  const [buyAllArmed, setBuyAllArmed] = useState(false)
+
+  useEffect(() => {
+    if (!buyAllArmed) return
+    const timeout = setTimeout(() => setBuyAllArmed(false), 5_000)
+    return () => clearTimeout(timeout)
+  }, [buyAllArmed])
+
+  useEffect(() => {
+    setBuyAllArmed(false)
+  }, [buyAllGoldTotal, bulkMode, selectedAccountId])
+
+  const handleBuyAll = async () => {
+    if (!buyAllArmed) {
+      setBuyAllArmed(true)
+      return
+    }
+    setBuyAllArmed(false)
+    await executeBuy(buyAllEntries)
   }
 
   const handleCartIconClick = (item: ShopOfferItem) => {
@@ -1211,9 +1279,9 @@ function StwShopContent() {
 
   return (
     <div className="p-6 max-w-[1440px] mx-auto">
-      <div className="flex flex-col lg:flex-row items-start gap-5">
+      <div>
         {/* Panel principal */}
-        <Card className="flex-1 min-w-0 w-full">
+        <Card className="w-full">
           <CardHeader className="pb-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
@@ -1295,6 +1363,935 @@ function StwShopContent() {
                 </div>
               </div>
             </div>
+
+            {/* Barra superior: cuenta + saldos + carrito / ajustes */}
+            {activeTab !== 'history' && (
+              <div className="flex flex-wrap items-center gap-2 mt-3">
+                {!bulkMode && data && data.accounts.length > 0 && (
+                                    <select
+                                      value={selectedAccountId}
+                                      onChange={(e) => {
+                                        setSelectedAccountId(e.target.value)
+                                        loadShop(e.target.value)
+                                      }}
+                                      disabled={isAnyActionBusy}
+                                      className="h-8 max-w-48 rounded-md border border-input bg-background px-2 text-sm truncate"
+                                    >
+                                      {data.accounts.map((acc) => {
+                                        const fullAcc = accountList[acc.accountId]
+                                        const label = fullAcc
+                                          ? parseCustomDisplayName(fullAcc)
+                                          : acc.displayName
+                                        return (
+                                          <option key={acc.accountId} value={acc.accountId}>
+                                            {label}
+                                          </option>
+                                        )
+                                      })}
+                                    </select>
+                                  )}
+                {bulkMode && (
+                  <span className="text-xs text-muted-foreground">
+                    Total in {bulkAccountIds.length} accounts:
+                  </span>
+                )}
+                {displayBalances.map((balance) => (
+                  <div
+                    key={balance.id}
+                    title={`${balance.name}: ${balance.quantity.toLocaleString()}`}
+                    className="flex items-center gap-1.5 h-8 px-2 rounded-md border bg-muted/25 text-xs"
+                  >
+                    {balance.imageUrl && (
+                      <img
+                        src={balance.imageUrl}
+                        alt={balance.shortName}
+                        className="size-4 object-contain shrink-0"
+                      />
+                    )}
+                    <span className="font-bold text-white">
+                      {balance.quantity.toLocaleString()}
+                    </span>
+                  </div>
+                ))}
+                {(loading || loadingBulkOverview) && (
+                  <UpdateIcon className="animate-spin size-3.5 text-muted-foreground shrink-0" />
+                )}
+
+                <div className="flex items-center gap-2 mx-auto">
+                  {activeTab === 'exchange' && buyAllEntries.length > 0 && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={buyAllArmed ? 'destructive' : 'outline'}
+                      className="gap-1.5 h-8"
+                      disabled={
+                        buying ||
+                        buyAllNotEnoughGold ||
+                        (bulkMode && bulkAccountIds.length === 0)
+                      }
+                      title={
+                        buyAllNotEnoughGold
+                          ? 'Not enough Gold'
+                          : `Every Event + Weekly Gold offer with stock left (${buyAllEntries.length} offers${bulkMode ? `, ${buyAllGoldPerAccount.toLocaleString()} Gold per account` : ''}). Unlimited offers are not included.`
+                      }
+                      onClick={handleBuyAll}
+                    >
+                      {buyAllGoldIcon && (
+                        <img
+                          src={buyAllGoldIcon}
+                          alt=""
+                          className="size-4 object-contain"
+                        />
+                      )}
+                      <span>
+                        {buyAllArmed
+                          ? `Confirm: spend ${buyAllGoldTotal.toLocaleString()}`
+                          : `Buy all · ${buyAllGoldTotal.toLocaleString()}`}
+                      </span>
+                    </Button>
+                  )}
+
+                  {activeTab === 'exchange' && (
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant={
+                            cartEntries.length > 0 ? 'default' : 'secondary'
+                          }
+                          className="gap-1.5 h-8"
+                          title="Cart"
+                        >
+                          <ShoppingCartIcon className="size-4" />
+                          <span>{cartEntries.length}</span>
+                          {cartCurrencySummary.map((entry) => (
+                            <span
+                              key={entry.key}
+                              className="flex items-center gap-1 pl-1.5 border-l border-current/30"
+                            >
+                              {entry.icon && (
+                                <img
+                                  src={entry.icon}
+                                  alt={entry.name}
+                                  className="size-3.5 object-contain"
+                                />
+                              )}
+                              {entry.spent.toLocaleString()}
+                            </span>
+                          ))}
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent
+                        align="end"
+                        className="w-[380px] max-w-[calc(100vw-2rem)] p-0"
+                      >
+                        <Card className="border-0 shadow-none">
+                          <CardHeader className="pb-3">
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="flex items-center gap-2">
+                                <ShoppingCartIcon className="size-4 text-foreground" />
+                                <CardTitle className="text-base">
+                                  Cart ({cartEntries.length})
+                                </CardTitle>
+                              </div>
+                              {cartEntries.length > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={clearCart}
+                                  disabled={buying}
+                                  className="text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                                >
+                                  Clear
+                                </button>
+                              )}
+                            </div>
+                          </CardHeader>
+
+                          <CardContent className="space-y-4">
+                            {cartEntries.length === 0 ? (
+                              <div className="py-7 text-center space-y-2">
+                                <ShoppingCartIcon className="size-8 mx-auto text-muted-foreground/40" />
+                                <p className="text-xs text-muted-foreground leading-relaxed">
+                                  Hover over an item&apos;s icon and click the cart to add
+                                  it here.
+                                </p>
+                              </div>
+                            ) : (
+                              <>
+                                <ScrollArea viewportClassName="max-h-[300px]">
+                                  <div className="space-y-2 pr-3">
+                                    {cartEntries.map(({ item, quantity }, index) => {
+                                      const rarityStyle = RARITY_STYLES[item.rarity]
+                                      const maxQty = getOfferMaxQty(item, bulkMode)
+                                      const currencyKey = normalizeCurrencyKey(
+                                        item.currencySubType || item.currency,
+                                      )
+                                      const canAffordOneMore =
+                                        bulkMode ||
+                                        item.price <= 0 ||
+                                        getSingleAccountRemainingForKey(currencyKey) >=
+                                          item.price
+                                      const displayedPrice =
+                                        item.price * quantity * bulkMultiplier
+
+                                      return (
+                                        <div
+                                          key={item.offerId}
+                                          className="flex items-center gap-2.5 p-2 rounded-md border bg-muted/20"
+                                        >
+                                          <div
+                                            className={cn(
+                                              'relative size-10 rounded border bg-muted/40 flex items-center justify-center shrink-0 overflow-hidden',
+                                              rarityStyle.border,
+                                            )}
+                                          >
+                                            {item.imageUrl && (
+                                              <img
+                                                src={item.imageUrl}
+                                                alt={item.title}
+                                                className="size-8 object-contain"
+                                              />
+                                            )}
+                                            {bulkMode && (
+                                              <span className="absolute top-0 left-0 px-1 text-[9px] font-bold bg-black/75 text-white rounded-br">
+                                                #{index + 1}
+                                              </span>
+                                            )}
+                                          </div>
+
+                                          <div className="flex-1 min-w-0">
+                                            <p className="text-xs font-semibold text-white truncate">
+                                              {item.grantQuantity > 1
+                                                ? `(x${item.grantQuantity}) `
+                                                : ''}
+                                              {item.title}
+                                            </p>
+
+                                            <div className="flex items-center justify-between gap-2 mt-1">
+                                              <div className="flex items-center gap-1">
+                                                {item.currencyImageUrl && (
+                                                  <img
+                                                    src={item.currencyImageUrl}
+                                                    alt={item.currency}
+                                                    className="size-3.5 object-contain"
+                                                  />
+                                                )}
+                                                <span className="text-xs font-bold text-white">
+                                                  {item.price > 0
+                                                    ? displayedPrice.toLocaleString()
+                                                    : 'Free'}
+                                                </span>
+                                              </div>
+
+                                              <div className="flex items-center gap-1">
+                                                <button
+                                                  type="button"
+                                                  disabled={buying}
+                                                  title={
+                                                    quantity <= 1
+                                                      ? 'Remove from cart'
+                                                      : 'Decrease quantity'
+                                                  }
+                                                  onClick={() =>
+                                                    updateCartQuantity(item.offerId, -1)
+                                                  }
+                                                  className={cn(
+                                                    'size-5 rounded bg-black/40 text-xs text-white disabled:opacity-40 flex items-center justify-center transition-colors cursor-pointer',
+                                                    quantity <= 1
+                                                      ? 'hover:bg-destructive/80'
+                                                      : 'hover:bg-black/60',
+                                                  )}
+                                                >
+                                                  -
+                                                </button>
+                                                <span className="text-xs font-medium text-white w-5 text-center">
+                                                  {quantity}
+                                                </span>
+                                                <button
+                                                  type="button"
+                                                  disabled={
+                                                    buying ||
+                                                    quantity >= maxQty ||
+                                                    !canAffordOneMore
+                                                  }
+                                                  title={
+                                                    !canAffordOneMore
+                                                      ? 'Not enough currency'
+                                                      : 'Increase quantity'
+                                                  }
+                                                  onClick={() =>
+                                                    updateCartQuantity(item.offerId, 1)
+                                                  }
+                                                  className="size-5 rounded bg-black/40 hover:bg-black/60 text-xs text-white disabled:opacity-35 flex items-center justify-center transition-colors cursor-pointer disabled:cursor-not-allowed"
+                                                >
+                                                  +
+                                                </button>
+                                              </div>
+                                            </div>
+                                          </div>
+
+                                          <button
+                                            type="button"
+                                            onClick={() => removeFromCart(item.offerId)}
+                                            disabled={buying}
+                                            title="Remove"
+                                            className="text-muted-foreground hover:text-destructive transition-colors p-1 shrink-0 cursor-pointer"
+                                          >
+                                            <CloseIcon className="size-3.5" />
+                                          </button>
+                                        </div>
+                                      )
+                                    })}
+                                  </div>
+                                </ScrollArea>
+
+                                <div className="border-t pt-3 space-y-2">
+                                  <div className="flex items-center justify-between">
+                                    <p className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">
+                                      Total Cost
+                                    </p>
+                                    {bulkMode && (
+                                      <span className="text-[11px] text-muted-foreground">
+                                        × {bulkAccountIds.length}{' '}
+                                        {bulkAccountIds.length === 1
+                                          ? 'account'
+                                          : 'accounts'}
+                                      </span>
+                                    )}
+                                  </div>
+
+                                  {cartCurrencySummary.length === 0 ? (
+                                    <div className="flex items-center justify-between text-sm">
+                                      <span className="text-muted-foreground">Price</span>
+                                      <span className="font-bold text-white">Free</span>
+                                    </div>
+                                  ) : (
+                                    cartCurrencySummary.map((entry) => {
+                                      const isInsufficient =
+                                        !bulkMode &&
+                                        entry.remaining !== null &&
+                                        entry.remaining < 0
+                                      return (
+                                        <div
+                                          key={entry.key}
+                                          className="flex items-center justify-between text-sm gap-2"
+                                        >
+                                          <span className="text-muted-foreground font-medium truncate">
+                                            {entry.name}
+                                          </span>
+                                          <div className="flex items-center gap-1.5 shrink-0">
+                                            {entry.icon && (
+                                              <img
+                                                src={entry.icon}
+                                                alt={entry.name}
+                                                className="size-4 object-contain"
+                                              />
+                                            )}
+                                            <span
+                                              className={cn(
+                                                'font-bold',
+                                                isInsufficient
+                                                  ? 'text-destructive'
+                                                  : 'text-white',
+                                              )}
+                                            >
+                                              {entry.spent.toLocaleString()}
+                                            </span>
+                                          </div>
+                                        </div>
+                                      )
+                                    })
+                                  )}
+                                </div>
+
+                                {!bulkMode && remainingBalancesSummary.length > 0 && (
+                                  <div className="border-t pt-3 space-y-2">
+                                    <p className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">
+                                      Remaining After Purchase
+                                    </p>
+
+                                    {remainingBalancesSummary.map((entry) => {
+                                      const remaining = entry.remaining ?? 0
+                                      const isInsufficient = remaining < 0
+
+                                      return (
+                                        <div
+                                          key={`rem-${entry.key}`}
+                                          className="flex items-center justify-between text-sm gap-2"
+                                        >
+                                          <span className="text-muted-foreground font-medium truncate">
+                                            {entry.name}
+                                          </span>
+                                          <div className="flex items-center gap-1.5 shrink-0">
+                                            {entry.icon && (
+                                              <img
+                                                src={entry.icon}
+                                                alt={entry.name}
+                                                className="size-4 object-contain"
+                                              />
+                                            )}
+                                            <span
+                                              className={cn(
+                                                'font-bold',
+                                                isInsufficient
+                                                  ? 'text-destructive'
+                                                  : 'text-emerald-400',
+                                              )}
+                                            >
+                                              {remaining.toLocaleString()}
+                                            </span>
+                                          </div>
+                                        </div>
+                                      )
+                                    })}
+                                  </div>
+                                )}
+
+                                <Button
+                                  className="w-full font-semibold"
+                                  onClick={() => executeBuy(cartEntries)}
+                                  disabled={
+                                    buying ||
+                                    loading ||
+                                    cartEntries.length === 0 ||
+                                    hasInsufficientFunds ||
+                                    (bulkMode && bulkAccountIds.length === 0)
+                                  }
+                                >
+                                  {buying ? (
+                                    <UpdateIcon className="animate-spin h-4 w-4 mr-2" />
+                                  ) : null}
+                                  {bulkMode
+                                    ? bulkAccountIds.length === 0
+                                      ? 'Select Tags First'
+                                      : `Buy (${cartEntries.length}) on ${bulkAccountIds.length} Accounts`
+                                    : hasInsufficientFunds
+                                      ? 'Not Enough Funds'
+                                      : `Buy (${cartEntries.length})`}
+                                </Button>
+                              </>
+                            )}
+                          </CardContent>
+                        </Card>
+                      </PopoverContent>
+                    </Popover>
+                  )}
+
+                  {activeTab === 'llamas' && (
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="secondary"
+                          className="gap-1.5 h-8"
+                        >
+                          <GearIcon className="size-4" />
+                          <span>Settings</span>
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent
+                        align="end"
+                        className="w-[340px] max-w-[calc(100vw-2rem)] p-0"
+                      >
+                        <Card className="border-0 shadow-none">
+                          <CardHeader className="pb-3 space-y-2">
+                            <CardTitle className="text-base">Settings</CardTitle>
+                          </CardHeader>
+
+                          <CardContent className="space-y-4">
+                            <div className="space-y-3">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-sm font-medium text-white select-none">
+                                  Recycle
+                                </span>
+                                <button
+                                  type="button"
+                                  role="switch"
+                                  aria-checked={llamaSettings.recycle}
+                                  disabled={isAnyActionBusy}
+                                  onClick={() =>
+                                    setLlamaSettings((prev) => {
+                                      const next = !prev.recycle
+                                      appendHistory(
+                                        `[SETTINGS] Recycle -> ${next ? 'ON' : 'OFF'}`,
+                                      )
+                                      return { ...prev, recycle: next }
+                                    })
+                                  }
+                                  className={cn(
+                                    'peer inline-flex h-5 w-9 shrink-0 items-center rounded-full border-2 border-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer',
+                                    llamaSettings.recycle ? 'bg-primary' : 'bg-input',
+                                  )}
+                                >
+                                  <span
+                                    className={cn(
+                                      'pointer-events-none block size-4 rounded-full bg-background shadow-lg ring-0 transition-transform',
+                                      llamaSettings.recycle
+                                        ? 'translate-x-4'
+                                        : 'translate-x-0',
+                                    )}
+                                  />
+                                </button>
+                              </div>
+
+                              {llamaSettings.recycle && (
+                                <div className="space-y-2 rounded-md border bg-muted/20 p-2.5">
+                                  {RECYCLE_CATEGORIES.map(({ key, label }) => (
+                                    <div
+                                      key={key}
+                                      className="flex items-center justify-between gap-2"
+                                    >
+                                      <span className="text-xs font-medium text-muted-foreground">
+                                        {label}
+                                      </span>
+                                      <select
+                                        value={llamaSettings.recycleRarities[key]}
+                                        disabled={isAnyActionBusy}
+                                        onChange={(e) =>
+                                          updateRecycleRarity(
+                                            key,
+                                            e.target.value as RecycleRarityOption,
+                                          )
+                                        }
+                                        className="h-7 w-32 rounded-md border border-input bg-background px-2 text-xs text-foreground"
+                                      >
+                                        {RECYCLE_RARITY_OPTIONS.map((option) => (
+                                          <option key={option} value={option}>
+                                            {option}
+                                          </option>
+                                        ))}
+                                      </select>
+                                    </div>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+
+                            <div className="border-t pt-3 space-y-3">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-sm font-medium text-white select-none">
+                                  Check for 6th Perks
+                                </span>
+                                <div className="flex items-center gap-2 shrink-0">
+                                  <button
+                                    type="button"
+                                    role="switch"
+                                    aria-checked={llamaSettings.checkSixthPerks}
+                                    disabled={isAnyActionBusy}
+                                    onClick={() =>
+                                      setLlamaSettings((prev) => {
+                                        const next = !prev.checkSixthPerks
+                                        appendHistory(
+                                          `[SETTINGS] Check for 6th Perks -> ${next ? 'ON' : 'OFF'}`,
+                                        )
+                                        return { ...prev, checkSixthPerks: next }
+                                      })
+                                    }
+                                    className={cn(
+                                      'peer inline-flex h-5 w-9 shrink-0 items-center rounded-full border-2 border-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer',
+                                      llamaSettings.checkSixthPerks
+                                        ? 'bg-primary'
+                                        : 'bg-input',
+                                    )}
+                                  >
+                                    <span
+                                      className={cn(
+                                        'pointer-events-none block size-4 rounded-full bg-background shadow-lg ring-0 transition-transform',
+                                        llamaSettings.checkSixthPerks
+                                          ? 'translate-x-4'
+                                          : 'translate-x-0',
+                                      )}
+                                    />
+                                  </button>
+                                  <SettingInfoTooltip
+                                    title="Check for 6th Perks"
+                                    lines={[
+                                      'Highest priority when opening choice packs: automatically picks weapon schematics with a 6th perk you do not own yet.',
+                                      'When Recycle is enabled, protects weapons with a missing 6th perk from being recycled and automatically marks them as Favorite (for non-legendary or duplicate weapons) so you can easily find them.',
+                                    ]}
+                                  />
+                                </div>
+                              </div>
+
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-sm font-medium text-white select-none">
+                                  Check for Collection Book
+                                </span>
+                                <div className="flex items-center gap-2 shrink-0">
+                                  <button
+                                    type="button"
+                                    role="switch"
+                                    aria-checked={llamaSettings.checkCollectionBook}
+                                    disabled={isAnyActionBusy}
+                                    onClick={() =>
+                                      setLlamaSettings((prev) => {
+                                        const next = !prev.checkCollectionBook
+                                        appendHistory(
+                                          `[SETTINGS] Check for Collection Book -> ${next ? 'ON' : 'OFF'}`,
+                                        )
+                                        return { ...prev, checkCollectionBook: next }
+                                      })
+                                    }
+                                    className={cn(
+                                      'peer inline-flex h-5 w-9 shrink-0 items-center rounded-full border-2 border-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer',
+                                      llamaSettings.checkCollectionBook
+                                        ? 'bg-primary'
+                                        : 'bg-input',
+                                    )}
+                                  >
+                                    <span
+                                      className={cn(
+                                        'pointer-events-none block size-4 rounded-full bg-background shadow-lg ring-0 transition-transform',
+                                        llamaSettings.checkCollectionBook
+                                          ? 'translate-x-4'
+                                          : 'translate-x-0',
+                                      )}
+                                    />
+                                  </button>
+                                  <SettingInfoTooltip
+                                    title="Check for Collection Book"
+                                    lines={[
+                                      'Only used when choosing between multiple options in choice packs.',
+                                      'Prioritizes cards that are missing from your Collection Book (second in priority after missing 6th Perks).',
+                                      'Does not block recycling, since recycled items are automatically sent to the Collection Book if their slot is empty.',
+                                    ]}
+                                  />
+                                </div>
+                              </div>
+
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-sm font-medium text-white select-none">
+                                  Check for 1 copy of each card
+                                </span>
+                                <div className="flex items-center gap-2 shrink-0">
+                                  <button
+                                    type="button"
+                                    role="switch"
+                                    aria-checked={llamaSettings.keepOneCopy}
+                                    disabled={isAnyActionBusy}
+                                    onClick={() =>
+                                      setLlamaSettings((prev) => {
+                                        const next = !prev.keepOneCopy
+                                        appendHistory(
+                                          `[SETTINGS] Check for 1 copy of each card -> ${next ? 'ON' : 'OFF'}`,
+                                        )
+                                        return { ...prev, keepOneCopy: next }
+                                      })
+                                    }
+                                    className={cn(
+                                      'peer inline-flex h-5 w-9 shrink-0 items-center rounded-full border-2 border-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer',
+                                      llamaSettings.keepOneCopy
+                                        ? 'bg-primary'
+                                        : 'bg-input',
+                                    )}
+                                  >
+                                    <span
+                                      className={cn(
+                                        'pointer-events-none block size-4 rounded-full bg-background shadow-lg ring-0 transition-transform',
+                                        llamaSettings.keepOneCopy
+                                          ? 'translate-x-4'
+                                          : 'translate-x-0',
+                                      )}
+                                    />
+                                  </button>
+                                  <SettingInfoTooltip
+                                    title="Check for 1 copy of each card"
+                                    lines={[
+                                      'Applies to Heroes, Weapons, and Traps when Recycle is enabled. Keeps at least 1 copy in your inventory and recycles duplicates or lower rarities.',
+                                      'If a higher-rarity version of the same card drops, keeps the higher rarity and recycles the lower-rarity copy (favorited and leveled-up cards are never touched).',
+                                      'Defenders and Survivors skip this check and always follow your Recycle rarity filter.',
+                                    ]}
+                                  />
+                                </div>
+                              </div>
+                            </div>
+                          </CardContent>
+                        </Card>
+                      </PopoverContent>
+                    </Popover>
+                  )}
+
+                  {activeTab === 'llamas' && (
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant={
+                            (bulkMode
+                              ? validSelectedBulkLlamaKeys.length
+                              : selectedLlamaEntries.length) > 0
+                              ? 'default'
+                              : 'secondary'
+                          }
+                          className="gap-1.5 h-8"
+                        >
+                          {bulkMode ? 'Bulk open' : 'Selected'} (
+                          {bulkMode
+                            ? validSelectedBulkLlamaKeys.length
+                            : selectedLlamaEntries.length}
+                          )
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent
+                        align="end"
+                        className="w-[380px] max-w-[calc(100vw-2rem)] p-0"
+                      >
+                        {bulkMode ? (
+                          <Card className="border-0 shadow-none">
+                            <CardHeader className="pb-3">
+                              <div className="flex items-center justify-between gap-2">
+                                <CardTitle className="text-base">
+                                  Unopened Llamas ({bulkAccountLlamas.length})
+                                </CardTitle>
+                                <div className="flex items-center gap-2">
+                                  {validSelectedBulkLlamaKeys.length > 0 && (
+                                    <button
+                                      type="button"
+                                      onClick={() => setSelectedBulkLlamaKeys([])}
+                                      disabled={isAnyActionBusy}
+                                      className="text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer disabled:opacity-40"
+                                    >
+                                      Clear
+                                    </button>
+                                  )}
+                                  {loadingBulkOverview && (
+                                    <UpdateIcon className="animate-spin size-3.5 text-muted-foreground shrink-0" />
+                                  )}
+                                </div>
+                              </div>
+                            </CardHeader>
+
+                            <CardContent className="space-y-4">
+                              {bulkAccountIds.length === 0 ? (
+                                <p className="text-xs text-muted-foreground text-center py-6 leading-relaxed">
+                                  Select one or more tags to list the unopened llamas per
+                                  account.
+                                </p>
+                              ) : loadingBulkOverview ? (
+                                <div className="flex items-center justify-center py-6 text-xs text-muted-foreground gap-2">
+                                  <UpdateIcon className="animate-spin size-3.5" />
+                                  <span>Scanning accounts...</span>
+                                </div>
+                              ) : (
+                                <>
+                                  <ScrollArea viewportClassName="max-h-[300px]">
+                                    <div className="space-y-1.5 pr-3">
+                                      {bulkAccountLlamas.map((acc) => {
+                                        const fullAcc = accountList[acc.accountId]
+                                        const label = fullAcc
+                                          ? parseCustomDisplayName(fullAcc)
+                                          : acc.displayName
+                                        const selectedCount =
+                                          bulkSelectedCountByAccount[acc.accountId] ?? 0
+                                        const showSplit =
+                                          !allBulkLlamasSelected && acc.totalLlamas > 0
+
+                                        return (
+                                          <div
+                                            key={acc.accountId}
+                                            className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-md border bg-muted/20"
+                                          >
+                                            <span
+                                              title={label}
+                                              className="text-xs font-medium text-white truncate"
+                                            >
+                                              {label}
+                                            </span>
+                                            <span
+                                              className={cn(
+                                                'text-xs font-bold px-2 py-0.5 rounded shrink-0',
+                                                selectedCount > 0
+                                                  ? 'bg-primary/20 text-white'
+                                                  : 'bg-black/40 text-muted-foreground',
+                                              )}
+                                            >
+                                              {showSplit
+                                                ? `${selectedCount.toLocaleString()} / ${acc.totalLlamas.toLocaleString()}`
+                                                : selectedCount.toLocaleString()}
+                                            </span>
+                                          </div>
+                                        )
+                                      })}
+                                    </div>
+                                  </ScrollArea>
+
+                                  {validSelectedBulkLlamaKeys.length === 0 &&
+                                    bulkUnopenedCount > 0 && (
+                                      <p className="text-[11px] text-muted-foreground text-center leading-relaxed">
+                                        Hover over a llama&apos;s icon and click
+                                        &quot;+&quot; or use &quot;Select All&quot;.
+                                      </p>
+                                    )}
+
+                                  <div className="border-t pt-3 flex items-center justify-between text-sm">
+                                    <span className="text-muted-foreground font-medium">
+                                      Total Llamas
+                                    </span>
+                                    <span className="text-base font-bold text-white">
+                                      {totalSelectedBulkLlamas.toLocaleString()}
+                                    </span>
+                                  </div>
+
+                                  <Button
+                                    className="w-full font-semibold"
+                                    onClick={executeOpenLlamasBulk}
+                                    disabled={
+                                      isAnyActionBusy ||
+                                      bulkAccountIds.length === 0 ||
+                                      totalSelectedBulkLlamas === 0
+                                    }
+                                  >
+                                    {bulkOpeningLlamas ? (
+                                      <UpdateIcon className="animate-spin h-4 w-4 mr-2" />
+                                    ) : null}
+                                    Start
+                                  </Button>
+                                </>
+                              )}
+                            </CardContent>
+                          </Card>
+                        ) : (
+                          <Card className="border-0 shadow-none">
+                            <CardHeader className="pb-3">
+                              <div className="flex items-center justify-between gap-2">
+                                <CardTitle className="text-base">
+                                  Selected Llamas ({selectedLlamaEntries.length})
+                                </CardTitle>
+                                {selectedLlamaEntries.length > 0 && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setSelectedLlamas([])}
+                                    disabled={isAnyActionBusy}
+                                    className="text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer disabled:opacity-40"
+                                  >
+                                    Clear
+                                  </button>
+                                )}
+                              </div>
+                            </CardHeader>
+
+                            <CardContent className="space-y-4">
+                              {selectedLlamaEntries.length === 0 ? (
+                                <div className="py-6 text-center space-y-2">
+                                  <PlusIcon className="size-7 mx-auto text-muted-foreground/40" />
+                                  <p className="text-xs text-muted-foreground leading-relaxed">
+                                    Hover over a llama&apos;s icon and click &quot;+&quot;
+                                    to select it here.
+                                  </p>
+                                </div>
+                              ) : (
+                                <>
+                                  <ScrollArea viewportClassName="max-h-[300px]">
+                                    <div className="space-y-2 pr-3">
+                                      {selectedLlamaEntries.map(({ llama, quantity }) => {
+                                        const rarityStyle = RARITY_STYLES[llama.rarity]
+                                        const rarityGlow = RARITY_GLOW[llama.rarity]
+
+                                        return (
+                                          <div
+                                            key={llama.groupKey}
+                                            onClick={() => {
+                                              if (!isAnyActionBusy && llama.quantity > 1) {
+                                                setOpenLlamaModalState({
+                                                  llama,
+                                                  mode: 'select',
+                                                  initialQty: quantity,
+                                                })
+                                              }
+                                            }}
+                                            title={
+                                              llama.quantity > 1
+                                                ? `${llama.name} (x${quantity}) — Click to adjust quantity`
+                                                : llama.name
+                                            }
+                                            className={cn(
+                                              'flex items-center gap-2.5 p-2 rounded-md border bg-muted/20',
+                                              llama.quantity > 1 &&
+                                                !isAnyActionBusy &&
+                                                'cursor-pointer hover:bg-muted/35 transition-colors',
+                                            )}
+                                          >
+                                            <div
+                                              className={cn(
+                                                'relative size-10 rounded border bg-muted/40 flex items-center justify-center shrink-0 overflow-hidden',
+                                                rarityStyle.border,
+                                              )}
+                                            >
+                                              <div
+                                                className={cn(
+                                                  'absolute inset-0.5 rounded-full blur-md pointer-events-none',
+                                                  rarityGlow.halo,
+                                                )}
+                                              />
+                                              {llama.imageUrl && (
+                                                <img
+                                                  src={llama.imageUrl}
+                                                  alt={llama.name}
+                                                  className={cn(
+                                                    'relative z-10 size-8 object-contain',
+                                                    rarityGlow.dropShadow,
+                                                  )}
+                                                />
+                                              )}
+                                            </div>
+
+                                            <p className="flex-1 min-w-0 text-xs font-semibold text-white truncate">
+                                              {llama.name}
+                                            </p>
+
+                                            <button
+                                              type="button"
+                                              onClick={(e) => {
+                                                e.stopPropagation()
+                                                removeSelectedLlama(llama.groupKey)
+                                              }}
+                                              disabled={isAnyActionBusy}
+                                              title="Remove"
+                                              className="text-muted-foreground hover:text-destructive transition-colors p-1 shrink-0 cursor-pointer disabled:opacity-40"
+                                            >
+                                              <CloseIcon className="size-3.5" />
+                                            </button>
+                                          </div>
+                                        )
+                                      })}
+                                    </div>
+                                  </ScrollArea>
+
+                                  <div className="border-t pt-3 flex items-center justify-between text-sm">
+                                    <span className="text-muted-foreground font-medium">
+                                      Total Llamas
+                                    </span>
+                                    <span className="text-base font-bold text-white">
+                                      {totalSelectedLlamas.toLocaleString()}
+                                    </span>
+                                  </div>
+
+                                  <Button
+                                    className="w-full font-semibold"
+                                    onClick={executeOpenSelectedLlamas}
+                                    disabled={
+                                      isAnyActionBusy || selectedLlamaEntries.length === 0
+                                    }
+                                  >
+                                    {openingSelectedLlamas ? (
+                                      <UpdateIcon className="animate-spin h-4 w-4 mr-2" />
+                                    ) : null}
+                                    Open ({totalSelectedLlamas.toLocaleString()})
+                                  </Button>
+                                </>
+                              )}
+                            </CardContent>
+                          </Card>
+                        )}
+                      </PopoverContent>
+                    </Popover>
+                  )}
+                </div>
+              </div>
+            )}
 
             {/* Ventana de selección de Tags cuando Bulk Mode está activo */}
             {bulkMode && activeTab !== 'history' && (
@@ -1753,872 +2750,6 @@ function StwShopContent() {
           </CardContent>
         </Card>
 
-        {/* Menú lateral derecho fijo (oculto en la pestaña History) */}
-        {activeTab !== 'history' && (
-          <div className="w-full lg:w-80 shrink-0 lg:sticky lg:top-6 space-y-4">
-            {activeTab === 'exchange' ? (
-              /* Balances + selector de cuenta (solo en Exchange) */
-              <Card>
-                <CardHeader className="pb-2.5 space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <CardTitle className="text-base">
-                      {bulkMode
-                        ? `Total Balance in ${bulkAccountIds.length} Accounts`
-                        : 'Balances'}
-                    </CardTitle>
-                    {loadingBulkOverview && (
-                      <UpdateIcon className="animate-spin size-3.5 text-muted-foreground shrink-0" />
-                    )}
-                  </div>
-
-                  {!bulkMode && data && data.accounts.length > 0 && (
-                    <select
-                      value={selectedAccountId}
-                      onChange={(e) => {
-                        setSelectedAccountId(e.target.value)
-                        loadShop(e.target.value)
-                      }}
-                      disabled={isAnyActionBusy}
-                      className="h-9 w-full rounded-md border border-input bg-background px-2.5 text-sm truncate"
-                    >
-                      {data.accounts.map((acc) => {
-                        const fullAcc = accountList[acc.accountId]
-                        const label = fullAcc
-                          ? parseCustomDisplayName(fullAcc)
-                          : acc.displayName
-                        return (
-                          <option key={acc.accountId} value={acc.accountId}>
-                            {label}
-                          </option>
-                        )
-                      })}
-                    </select>
-                  )}
-                </CardHeader>
-
-                <CardContent>
-                  {displayBalances.length === 0 ? (
-                    <p className="text-xs text-muted-foreground text-center py-2">
-                      {loading || loadingBulkOverview
-                        ? 'Loading balances...'
-                        : 'No balance data available.'}
-                    </p>
-                  ) : (
-                    <div className="grid grid-cols-2 gap-2">
-                      {displayBalances.map((balance) => (
-                        <div
-                          key={balance.id}
-                          title={`${balance.name}: ${balance.quantity.toLocaleString()}`}
-                          className="rounded-md border bg-muted/25 px-2.5 py-2 flex items-center gap-2 min-w-0"
-                        >
-                          {balance.imageUrl && (
-                            <img
-                              src={balance.imageUrl}
-                              alt={balance.shortName}
-                              className="size-6 object-contain shrink-0"
-                            />
-                          )}
-                          <div className="min-w-0 flex-1">
-                            <p className="text-[11px] text-muted-foreground font-medium truncate">
-                              {balance.shortName}
-                            </p>
-                            <p className="text-sm font-bold text-white leading-tight truncate">
-                              {balance.quantity.toLocaleString()}
-                            </p>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            ) : (
-              /* Settings (solo en Unopened Llamas) */
-              <Card>
-                <CardHeader className="pb-3 space-y-2">
-                  <CardTitle className="text-base">Settings</CardTitle>
-
-                  {!bulkMode && data && data.accounts.length > 0 && (
-                    <select
-                      value={selectedAccountId}
-                      onChange={(e) => {
-                        setSelectedAccountId(e.target.value)
-                        loadShop(e.target.value)
-                      }}
-                      disabled={isAnyActionBusy}
-                      className="h-9 w-full rounded-md border border-input bg-background px-2.5 text-sm truncate"
-                    >
-                      {data.accounts.map((acc) => {
-                        const fullAcc = accountList[acc.accountId]
-                        const label = fullAcc
-                          ? parseCustomDisplayName(fullAcc)
-                          : acc.displayName
-                        return (
-                          <option key={acc.accountId} value={acc.accountId}>
-                            {label}
-                          </option>
-                        )
-                      })}
-                    </select>
-                  )}
-                </CardHeader>
-
-                <CardContent className="space-y-4">
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-sm font-medium text-white select-none">
-                        Recycle
-                      </span>
-                      <button
-                        type="button"
-                        role="switch"
-                        aria-checked={llamaSettings.recycle}
-                        disabled={isAnyActionBusy}
-                        onClick={() =>
-                          setLlamaSettings((prev) => {
-                            const next = !prev.recycle
-                            appendHistory(
-                              `[SETTINGS] Recycle -> ${next ? 'ON' : 'OFF'}`,
-                            )
-                            return { ...prev, recycle: next }
-                          })
-                        }
-                        className={cn(
-                          'peer inline-flex h-5 w-9 shrink-0 items-center rounded-full border-2 border-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer',
-                          llamaSettings.recycle ? 'bg-primary' : 'bg-input',
-                        )}
-                      >
-                        <span
-                          className={cn(
-                            'pointer-events-none block size-4 rounded-full bg-background shadow-lg ring-0 transition-transform',
-                            llamaSettings.recycle
-                              ? 'translate-x-4'
-                              : 'translate-x-0',
-                          )}
-                        />
-                      </button>
-                    </div>
-
-                    {llamaSettings.recycle && (
-                      <div className="space-y-2 rounded-md border bg-muted/20 p-2.5">
-                        {RECYCLE_CATEGORIES.map(({ key, label }) => (
-                          <div
-                            key={key}
-                            className="flex items-center justify-between gap-2"
-                          >
-                            <span className="text-xs font-medium text-muted-foreground">
-                              {label}
-                            </span>
-                            <select
-                              value={llamaSettings.recycleRarities[key]}
-                              disabled={isAnyActionBusy}
-                              onChange={(e) =>
-                                updateRecycleRarity(
-                                  key,
-                                  e.target.value as RecycleRarityOption,
-                                )
-                              }
-                              className="h-7 w-32 rounded-md border border-input bg-background px-2 text-xs text-foreground"
-                            >
-                              {RECYCLE_RARITY_OPTIONS.map((option) => (
-                                <option key={option} value={option}>
-                                  {option}
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="border-t pt-3 space-y-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-sm font-medium text-white select-none">
-                        Check for 6th Perks
-                      </span>
-                      <div className="flex items-center gap-2 shrink-0">
-                        <button
-                          type="button"
-                          role="switch"
-                          aria-checked={llamaSettings.checkSixthPerks}
-                          disabled={isAnyActionBusy}
-                          onClick={() =>
-                            setLlamaSettings((prev) => {
-                              const next = !prev.checkSixthPerks
-                              appendHistory(
-                                `[SETTINGS] Check for 6th Perks -> ${next ? 'ON' : 'OFF'}`,
-                              )
-                              return { ...prev, checkSixthPerks: next }
-                            })
-                          }
-                          className={cn(
-                            'peer inline-flex h-5 w-9 shrink-0 items-center rounded-full border-2 border-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer',
-                            llamaSettings.checkSixthPerks
-                              ? 'bg-primary'
-                              : 'bg-input',
-                          )}
-                        >
-                          <span
-                            className={cn(
-                              'pointer-events-none block size-4 rounded-full bg-background shadow-lg ring-0 transition-transform',
-                              llamaSettings.checkSixthPerks
-                                ? 'translate-x-4'
-                                : 'translate-x-0',
-                            )}
-                          />
-                        </button>
-                        <SettingInfoTooltip
-                          title="Check for 6th Perks"
-                          lines={[
-                            'Highest priority when opening choice packs: automatically picks weapon schematics with a 6th perk you do not own yet.',
-                            'When Recycle is enabled, protects weapons with a missing 6th perk from being recycled and automatically marks them as Favorite (for non-legendary or duplicate weapons) so you can easily find them.',
-                          ]}
-                        />
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-sm font-medium text-white select-none">
-                        Check for Collection Book
-                      </span>
-                      <div className="flex items-center gap-2 shrink-0">
-                        <button
-                          type="button"
-                          role="switch"
-                          aria-checked={llamaSettings.checkCollectionBook}
-                          disabled={isAnyActionBusy}
-                          onClick={() =>
-                            setLlamaSettings((prev) => {
-                              const next = !prev.checkCollectionBook
-                              appendHistory(
-                                `[SETTINGS] Check for Collection Book -> ${next ? 'ON' : 'OFF'}`,
-                              )
-                              return { ...prev, checkCollectionBook: next }
-                            })
-                          }
-                          className={cn(
-                            'peer inline-flex h-5 w-9 shrink-0 items-center rounded-full border-2 border-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer',
-                            llamaSettings.checkCollectionBook
-                              ? 'bg-primary'
-                              : 'bg-input',
-                          )}
-                        >
-                          <span
-                            className={cn(
-                              'pointer-events-none block size-4 rounded-full bg-background shadow-lg ring-0 transition-transform',
-                              llamaSettings.checkCollectionBook
-                                ? 'translate-x-4'
-                                : 'translate-x-0',
-                            )}
-                          />
-                        </button>
-                        <SettingInfoTooltip
-                          title="Check for Collection Book"
-                          lines={[
-                            'Only used when choosing between multiple options in choice packs.',
-                            'Prioritizes cards that are missing from your Collection Book (second in priority after missing 6th Perks).',
-                            'Does not block recycling, since recycled items are automatically sent to the Collection Book if their slot is empty.',
-                          ]}
-                        />
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-sm font-medium text-white select-none">
-                        Check for 1 copy of each card
-                      </span>
-                      <div className="flex items-center gap-2 shrink-0">
-                        <button
-                          type="button"
-                          role="switch"
-                          aria-checked={llamaSettings.keepOneCopy}
-                          disabled={isAnyActionBusy}
-                          onClick={() =>
-                            setLlamaSettings((prev) => {
-                              const next = !prev.keepOneCopy
-                              appendHistory(
-                                `[SETTINGS] Check for 1 copy of each card -> ${next ? 'ON' : 'OFF'}`,
-                              )
-                              return { ...prev, keepOneCopy: next }
-                            })
-                          }
-                          className={cn(
-                            'peer inline-flex h-5 w-9 shrink-0 items-center rounded-full border-2 border-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer',
-                            llamaSettings.keepOneCopy
-                              ? 'bg-primary'
-                              : 'bg-input',
-                          )}
-                        >
-                          <span
-                            className={cn(
-                              'pointer-events-none block size-4 rounded-full bg-background shadow-lg ring-0 transition-transform',
-                              llamaSettings.keepOneCopy
-                                ? 'translate-x-4'
-                                : 'translate-x-0',
-                            )}
-                          />
-                        </button>
-                        <SettingInfoTooltip
-                          title="Check for 1 copy of each card"
-                          lines={[
-                            'Applies to Heroes, Weapons, and Traps when Recycle is enabled. Keeps at least 1 copy in your inventory and recycles duplicates or lower rarities.',
-                            'If a higher-rarity version of the same card drops, keeps the higher rarity and recycles the lower-rarity copy (favorited and leveled-up cards are never touched).',
-                            'Defenders and Survivors skip this check and always follow your Recycle rarity filter.',
-                          ]}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            )}
-
-            {/* Carrito de compra (pestaña Exchange) */}
-            {activeTab === 'exchange' && (
-              <Card>
-                <CardHeader className="pb-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <ShoppingCartIcon className="size-4 text-foreground" />
-                      <CardTitle className="text-base">
-                        Cart ({cartEntries.length})
-                      </CardTitle>
-                    </div>
-                    {cartEntries.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={clearCart}
-                        disabled={buying}
-                        className="text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-                      >
-                        Clear
-                      </button>
-                    )}
-                  </div>
-                </CardHeader>
-
-                <CardContent className="space-y-4">
-                  {cartEntries.length === 0 ? (
-                    <div className="py-7 text-center space-y-2">
-                      <ShoppingCartIcon className="size-8 mx-auto text-muted-foreground/40" />
-                      <p className="text-xs text-muted-foreground leading-relaxed">
-                        Hover over an item&apos;s icon and click the cart to add
-                        it here.
-                      </p>
-                    </div>
-                  ) : (
-                    <>
-                      <ScrollArea viewportClassName="max-h-[300px]">
-                        <div className="space-y-2 pr-3">
-                          {cartEntries.map(({ item, quantity }, index) => {
-                            const rarityStyle = RARITY_STYLES[item.rarity]
-                            const maxQty = getOfferMaxQty(item, bulkMode)
-                            const currencyKey = normalizeCurrencyKey(
-                              item.currencySubType || item.currency,
-                            )
-                            const canAffordOneMore =
-                              bulkMode ||
-                              item.price <= 0 ||
-                              getSingleAccountRemainingForKey(currencyKey) >=
-                                item.price
-                            const displayedPrice =
-                              item.price * quantity * bulkMultiplier
-
-                            return (
-                              <div
-                                key={item.offerId}
-                                className="flex items-center gap-2.5 p-2 rounded-md border bg-muted/20"
-                              >
-                                <div
-                                  className={cn(
-                                    'relative size-10 rounded border bg-muted/40 flex items-center justify-center shrink-0 overflow-hidden',
-                                    rarityStyle.border,
-                                  )}
-                                >
-                                  {item.imageUrl && (
-                                    <img
-                                      src={item.imageUrl}
-                                      alt={item.title}
-                                      className="size-8 object-contain"
-                                    />
-                                  )}
-                                  {bulkMode && (
-                                    <span className="absolute top-0 left-0 px-1 text-[9px] font-bold bg-black/75 text-white rounded-br">
-                                      #{index + 1}
-                                    </span>
-                                  )}
-                                </div>
-
-                                <div className="flex-1 min-w-0">
-                                  <p className="text-xs font-semibold text-white truncate">
-                                    {item.grantQuantity > 1
-                                      ? `(x${item.grantQuantity}) `
-                                      : ''}
-                                    {item.title}
-                                  </p>
-
-                                  <div className="flex items-center justify-between gap-2 mt-1">
-                                    <div className="flex items-center gap-1">
-                                      {item.currencyImageUrl && (
-                                        <img
-                                          src={item.currencyImageUrl}
-                                          alt={item.currency}
-                                          className="size-3.5 object-contain"
-                                        />
-                                      )}
-                                      <span className="text-xs font-bold text-white">
-                                        {item.price > 0
-                                          ? displayedPrice.toLocaleString()
-                                          : 'Free'}
-                                      </span>
-                                    </div>
-
-                                    <div className="flex items-center gap-1">
-                                      <button
-                                        type="button"
-                                        disabled={buying}
-                                        title={
-                                          quantity <= 1
-                                            ? 'Remove from cart'
-                                            : 'Decrease quantity'
-                                        }
-                                        onClick={() =>
-                                          updateCartQuantity(item.offerId, -1)
-                                        }
-                                        className={cn(
-                                          'size-5 rounded bg-black/40 text-xs text-white disabled:opacity-40 flex items-center justify-center transition-colors cursor-pointer',
-                                          quantity <= 1
-                                            ? 'hover:bg-destructive/80'
-                                            : 'hover:bg-black/60',
-                                        )}
-                                      >
-                                        -
-                                      </button>
-                                      <span className="text-xs font-medium text-white w-5 text-center">
-                                        {quantity}
-                                      </span>
-                                      <button
-                                        type="button"
-                                        disabled={
-                                          buying ||
-                                          quantity >= maxQty ||
-                                          !canAffordOneMore
-                                        }
-                                        title={
-                                          !canAffordOneMore
-                                            ? 'Not enough currency'
-                                            : 'Increase quantity'
-                                        }
-                                        onClick={() =>
-                                          updateCartQuantity(item.offerId, 1)
-                                        }
-                                        className="size-5 rounded bg-black/40 hover:bg-black/60 text-xs text-white disabled:opacity-35 flex items-center justify-center transition-colors cursor-pointer disabled:cursor-not-allowed"
-                                      >
-                                        +
-                                      </button>
-                                    </div>
-                                  </div>
-                                </div>
-
-                                <button
-                                  type="button"
-                                  onClick={() => removeFromCart(item.offerId)}
-                                  disabled={buying}
-                                  title="Remove"
-                                  className="text-muted-foreground hover:text-destructive transition-colors p-1 shrink-0 cursor-pointer"
-                                >
-                                  <CloseIcon className="size-3.5" />
-                                </button>
-                              </div>
-                            )
-                          })}
-                        </div>
-                      </ScrollArea>
-
-                      <div className="border-t pt-3 space-y-2">
-                        <div className="flex items-center justify-between">
-                          <p className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">
-                            Total Cost
-                          </p>
-                          {bulkMode && (
-                            <span className="text-[11px] text-muted-foreground">
-                              × {bulkAccountIds.length}{' '}
-                              {bulkAccountIds.length === 1
-                                ? 'account'
-                                : 'accounts'}
-                            </span>
-                          )}
-                        </div>
-
-                        {cartCurrencySummary.length === 0 ? (
-                          <div className="flex items-center justify-between text-sm">
-                            <span className="text-muted-foreground">Price</span>
-                            <span className="font-bold text-white">Free</span>
-                          </div>
-                        ) : (
-                          cartCurrencySummary.map((entry) => {
-                            const isInsufficient =
-                              !bulkMode &&
-                              entry.remaining !== null &&
-                              entry.remaining < 0
-                            return (
-                              <div
-                                key={entry.key}
-                                className="flex items-center justify-between text-sm gap-2"
-                              >
-                                <span className="text-muted-foreground font-medium truncate">
-                                  {entry.name}
-                                </span>
-                                <div className="flex items-center gap-1.5 shrink-0">
-                                  {entry.icon && (
-                                    <img
-                                      src={entry.icon}
-                                      alt={entry.name}
-                                      className="size-4 object-contain"
-                                    />
-                                  )}
-                                  <span
-                                    className={cn(
-                                      'font-bold',
-                                      isInsufficient
-                                        ? 'text-destructive'
-                                        : 'text-white',
-                                    )}
-                                  >
-                                    {entry.spent.toLocaleString()}
-                                  </span>
-                                </div>
-                              </div>
-                            )
-                          })
-                        )}
-                      </div>
-
-                      {!bulkMode && remainingBalancesSummary.length > 0 && (
-                        <div className="border-t pt-3 space-y-2">
-                          <p className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">
-                            Remaining After Purchase
-                          </p>
-
-                          {remainingBalancesSummary.map((entry) => {
-                            const remaining = entry.remaining ?? 0
-                            const isInsufficient = remaining < 0
-
-                            return (
-                              <div
-                                key={`rem-${entry.key}`}
-                                className="flex items-center justify-between text-sm gap-2"
-                              >
-                                <span className="text-muted-foreground font-medium truncate">
-                                  {entry.name}
-                                </span>
-                                <div className="flex items-center gap-1.5 shrink-0">
-                                  {entry.icon && (
-                                    <img
-                                      src={entry.icon}
-                                      alt={entry.name}
-                                      className="size-4 object-contain"
-                                    />
-                                  )}
-                                  <span
-                                    className={cn(
-                                      'font-bold',
-                                      isInsufficient
-                                        ? 'text-destructive'
-                                        : 'text-emerald-400',
-                                    )}
-                                  >
-                                    {remaining.toLocaleString()}
-                                  </span>
-                                </div>
-                              </div>
-                            )
-                          })}
-                        </div>
-                      )}
-
-                      <Button
-                        className="w-full font-semibold"
-                        onClick={() => executeBuy(cartEntries)}
-                        disabled={
-                          buying ||
-                          loading ||
-                          cartEntries.length === 0 ||
-                          hasInsufficientFunds ||
-                          (bulkMode && bulkAccountIds.length === 0)
-                        }
-                      >
-                        {buying ? (
-                          <UpdateIcon className="animate-spin h-4 w-4 mr-2" />
-                        ) : null}
-                        {bulkMode
-                          ? bulkAccountIds.length === 0
-                            ? 'Select Tags First'
-                            : `Buy (${cartEntries.length}) on ${bulkAccountIds.length} Accounts`
-                          : hasInsufficientFunds
-                            ? 'Not Enough Funds'
-                            : `Buy (${cartEntries.length})`}
-                      </Button>
-                    </>
-                  )}
-                </CardContent>
-              </Card>
-            )}
-
-            {/* Lista de llamas seleccionadas (modo normal en Unopened Llamas) */}
-            {activeTab === 'llamas' && !bulkMode && (
-              <Card>
-                <CardHeader className="pb-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <CardTitle className="text-base">
-                      Selected Llamas ({selectedLlamaEntries.length})
-                    </CardTitle>
-                    {selectedLlamaEntries.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => setSelectedLlamas([])}
-                        disabled={isAnyActionBusy}
-                        className="text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer disabled:opacity-40"
-                      >
-                        Clear
-                      </button>
-                    )}
-                  </div>
-                </CardHeader>
-
-                <CardContent className="space-y-4">
-                  {selectedLlamaEntries.length === 0 ? (
-                    <div className="py-6 text-center space-y-2">
-                      <PlusIcon className="size-7 mx-auto text-muted-foreground/40" />
-                      <p className="text-xs text-muted-foreground leading-relaxed">
-                        Hover over a llama&apos;s icon and click &quot;+&quot;
-                        to select it here.
-                      </p>
-                    </div>
-                  ) : (
-                    <>
-                      <ScrollArea viewportClassName="max-h-[300px]">
-                        <div className="space-y-2 pr-3">
-                          {selectedLlamaEntries.map(({ llama, quantity }) => {
-                            const rarityStyle = RARITY_STYLES[llama.rarity]
-                            const rarityGlow = RARITY_GLOW[llama.rarity]
-
-                            return (
-                              <div
-                                key={llama.groupKey}
-                                onClick={() => {
-                                  if (!isAnyActionBusy && llama.quantity > 1) {
-                                    setOpenLlamaModalState({
-                                      llama,
-                                      mode: 'select',
-                                      initialQty: quantity,
-                                    })
-                                  }
-                                }}
-                                title={
-                                  llama.quantity > 1
-                                    ? `${llama.name} (x${quantity}) — Click to adjust quantity`
-                                    : llama.name
-                                }
-                                className={cn(
-                                  'flex items-center gap-2.5 p-2 rounded-md border bg-muted/20',
-                                  llama.quantity > 1 &&
-                                    !isAnyActionBusy &&
-                                    'cursor-pointer hover:bg-muted/35 transition-colors',
-                                )}
-                              >
-                                <div
-                                  className={cn(
-                                    'relative size-10 rounded border bg-muted/40 flex items-center justify-center shrink-0 overflow-hidden',
-                                    rarityStyle.border,
-                                  )}
-                                >
-                                  <div
-                                    className={cn(
-                                      'absolute inset-0.5 rounded-full blur-md pointer-events-none',
-                                      rarityGlow.halo,
-                                    )}
-                                  />
-                                  {llama.imageUrl && (
-                                    <img
-                                      src={llama.imageUrl}
-                                      alt={llama.name}
-                                      className={cn(
-                                        'relative z-10 size-8 object-contain',
-                                        rarityGlow.dropShadow,
-                                      )}
-                                    />
-                                  )}
-                                </div>
-
-                                <p className="flex-1 min-w-0 text-xs font-semibold text-white truncate">
-                                  {llama.name}
-                                </p>
-
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation()
-                                    removeSelectedLlama(llama.groupKey)
-                                  }}
-                                  disabled={isAnyActionBusy}
-                                  title="Remove"
-                                  className="text-muted-foreground hover:text-destructive transition-colors p-1 shrink-0 cursor-pointer disabled:opacity-40"
-                                >
-                                  <CloseIcon className="size-3.5" />
-                                </button>
-                              </div>
-                            )
-                          })}
-                        </div>
-                      </ScrollArea>
-
-                      <div className="border-t pt-3 flex items-center justify-between text-sm">
-                        <span className="text-muted-foreground font-medium">
-                          Total Llamas
-                        </span>
-                        <span className="text-base font-bold text-white">
-                          {totalSelectedLlamas.toLocaleString()}
-                        </span>
-                      </div>
-
-                      <Button
-                        className="w-full font-semibold"
-                        onClick={executeOpenSelectedLlamas}
-                        disabled={
-                          isAnyActionBusy || selectedLlamaEntries.length === 0
-                        }
-                      >
-                        {openingSelectedLlamas ? (
-                          <UpdateIcon className="animate-spin h-4 w-4 mr-2" />
-                        ) : null}
-                        Open ({totalSelectedLlamas.toLocaleString()})
-                      </Button>
-                    </>
-                  )}
-                </CardContent>
-              </Card>
-            )}
-
-            {/* Panel lateral en Bulk Mode para Unopened Llamas */}
-            {activeTab === 'llamas' && bulkMode && (
-              <Card>
-                <CardHeader className="pb-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <CardTitle className="text-base">
-                      Unopened Llamas ({bulkAccountLlamas.length})
-                    </CardTitle>
-                    <div className="flex items-center gap-2">
-                      {validSelectedBulkLlamaKeys.length > 0 && (
-                        <button
-                          type="button"
-                          onClick={() => setSelectedBulkLlamaKeys([])}
-                          disabled={isAnyActionBusy}
-                          className="text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer disabled:opacity-40"
-                        >
-                          Clear
-                        </button>
-                      )}
-                      {loadingBulkOverview && (
-                        <UpdateIcon className="animate-spin size-3.5 text-muted-foreground shrink-0" />
-                      )}
-                    </div>
-                  </div>
-                </CardHeader>
-
-                <CardContent className="space-y-4">
-                  {bulkAccountIds.length === 0 ? (
-                    <p className="text-xs text-muted-foreground text-center py-6 leading-relaxed">
-                      Select one or more tags to list the unopened llamas per
-                      account.
-                    </p>
-                  ) : loadingBulkOverview ? (
-                    <div className="flex items-center justify-center py-6 text-xs text-muted-foreground gap-2">
-                      <UpdateIcon className="animate-spin size-3.5" />
-                      <span>Scanning accounts...</span>
-                    </div>
-                  ) : (
-                    <>
-                      <ScrollArea viewportClassName="max-h-[300px]">
-                        <div className="space-y-1.5 pr-3">
-                          {bulkAccountLlamas.map((acc) => {
-                            const fullAcc = accountList[acc.accountId]
-                            const label = fullAcc
-                              ? parseCustomDisplayName(fullAcc)
-                              : acc.displayName
-                            const selectedCount =
-                              bulkSelectedCountByAccount[acc.accountId] ?? 0
-                            const showSplit =
-                              !allBulkLlamasSelected && acc.totalLlamas > 0
-
-                            return (
-                              <div
-                                key={acc.accountId}
-                                className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-md border bg-muted/20"
-                              >
-                                <span
-                                  title={label}
-                                  className="text-xs font-medium text-white truncate"
-                                >
-                                  {label}
-                                </span>
-                                <span
-                                  className={cn(
-                                    'text-xs font-bold px-2 py-0.5 rounded shrink-0',
-                                    selectedCount > 0
-                                      ? 'bg-primary/20 text-white'
-                                      : 'bg-black/40 text-muted-foreground',
-                                  )}
-                                >
-                                  {showSplit
-                                    ? `${selectedCount.toLocaleString()} / ${acc.totalLlamas.toLocaleString()}`
-                                    : selectedCount.toLocaleString()}
-                                </span>
-                              </div>
-                            )
-                          })}
-                        </div>
-                      </ScrollArea>
-
-                      {validSelectedBulkLlamaKeys.length === 0 &&
-                        bulkUnopenedCount > 0 && (
-                          <p className="text-[11px] text-muted-foreground text-center leading-relaxed">
-                            Hover over a llama&apos;s icon and click
-                            &quot;+&quot; or use &quot;Select All&quot;.
-                          </p>
-                        )}
-
-                      <div className="border-t pt-3 flex items-center justify-between text-sm">
-                        <span className="text-muted-foreground font-medium">
-                          Total Llamas
-                        </span>
-                        <span className="text-base font-bold text-white">
-                          {totalSelectedBulkLlamas.toLocaleString()}
-                        </span>
-                      </div>
-
-                      <Button
-                        className="w-full font-semibold"
-                        onClick={executeOpenLlamasBulk}
-                        disabled={
-                          isAnyActionBusy ||
-                          bulkAccountIds.length === 0 ||
-                          totalSelectedBulkLlamas === 0
-                        }
-                      >
-                        {bulkOpeningLlamas ? (
-                          <UpdateIcon className="animate-spin h-4 w-4 mr-2" />
-                        ) : null}
-                        Start
-                      </Button>
-                    </>
-                  )}
-                </CardContent>
-              </Card>
-            )}
-          </div>
-        )}
       </div>
 
       {/* Modal selector de cantidad con slider para ítems de la tienda */}

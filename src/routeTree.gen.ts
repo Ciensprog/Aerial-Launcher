@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ExplorerProfilesRouteRouteImport } from './routes/explorer-profiles/route'
 import { Route as GamesLauncherRouteRouteImport } from './routes/games-launcher/route'
 import { Route as SettingsRouteRouteImport } from './routes/settings/route'
 import { Route as AccountManagementDevicesAuthRouteRouteImport } from './routes/account-management/devices-auth/route'
@@ -20,6 +21,7 @@ import { Route as AccountManagementRedeemCodesRouteRouteImport } from './routes/
 import { Route as AccountManagementVbucksInformationRouteRouteImport } from './routes/account-management/vbucks-information/route'
 import { Route as AccountsRemoveRouteRouteImport } from './routes/accounts/remove/route'
 import { Route as AdvancedModeAccountInspectorRouteRouteImport } from './routes/advanced-mode/account-inspector/route'
+import { Route as AdvancedModeKeyboardBindingsRouteRouteImport } from './routes/advanced-mode/keyboard-bindings/route'
 import { Route as AdvancedModeMatchmakingTrackRouteRouteImport } from './routes/advanced-mode/matchmaking-track/route'
 import { Route as AdvancedModeWorldInfoRouteRouteImport } from './routes/advanced-mode/world-info/route'
 import { Route as InformationCreditsRouteRouteImport } from './routes/information/credits/route'
@@ -40,6 +42,11 @@ import { Route as AccountsAddTypeRouteImport } from './routes/accounts/add/$type
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ExplorerProfilesRouteRoute = ExplorerProfilesRouteRouteImport.update({
+  id: '/explorer-profiles',
+  path: '/explorer-profiles',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GamesLauncherRouteRoute = GamesLauncherRouteRouteImport.update({
@@ -97,6 +104,12 @@ const AdvancedModeAccountInspectorRouteRoute =
   AdvancedModeAccountInspectorRouteRouteImport.update({
     id: '/advanced-mode/account-inspector',
     path: '/advanced-mode/account-inspector',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const AdvancedModeKeyboardBindingsRouteRoute =
+  AdvancedModeKeyboardBindingsRouteRouteImport.update({
+    id: '/advanced-mode/keyboard-bindings',
+    path: '/advanced-mode/keyboard-bindings',
     getParentRoute: () => rootRouteImport,
   } as any)
 const AdvancedModeMatchmakingTrackRouteRoute =
@@ -194,6 +207,7 @@ const AccountsAddTypeRoute = AccountsAddTypeRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/explorer-profiles': typeof ExplorerProfilesRouteRoute
   '/games-launcher': typeof GamesLauncherRouteRoute
   '/settings': typeof SettingsRouteRoute
   '/account-management/devices-auth': typeof AccountManagementDevicesAuthRouteRoute
@@ -204,6 +218,7 @@ export interface FileRoutesByFullPath {
   '/account-management/vbucks-information': typeof AccountManagementVbucksInformationRouteRoute
   '/accounts/remove': typeof AccountsRemoveRouteRoute
   '/advanced-mode/account-inspector': typeof AdvancedModeAccountInspectorRouteRoute
+  '/advanced-mode/keyboard-bindings': typeof AdvancedModeKeyboardBindingsRouteRoute
   '/advanced-mode/matchmaking-track': typeof AdvancedModeMatchmakingTrackRouteRoute
   '/advanced-mode/world-info': typeof AdvancedModeWorldInfoRouteRoute
   '/information/credits': typeof InformationCreditsRouteRoute
@@ -223,6 +238,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/explorer-profiles': typeof ExplorerProfilesRouteRoute
   '/games-launcher': typeof GamesLauncherRouteRoute
   '/settings': typeof SettingsRouteRoute
   '/account-management/devices-auth': typeof AccountManagementDevicesAuthRouteRoute
@@ -233,6 +249,7 @@ export interface FileRoutesByTo {
   '/account-management/vbucks-information': typeof AccountManagementVbucksInformationRouteRoute
   '/accounts/remove': typeof AccountsRemoveRouteRoute
   '/advanced-mode/account-inspector': typeof AdvancedModeAccountInspectorRouteRoute
+  '/advanced-mode/keyboard-bindings': typeof AdvancedModeKeyboardBindingsRouteRoute
   '/advanced-mode/matchmaking-track': typeof AdvancedModeMatchmakingTrackRouteRoute
   '/advanced-mode/world-info': typeof AdvancedModeWorldInfoRouteRoute
   '/information/credits': typeof InformationCreditsRouteRoute
@@ -253,6 +270,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/explorer-profiles': typeof ExplorerProfilesRouteRoute
   '/games-launcher': typeof GamesLauncherRouteRoute
   '/settings': typeof SettingsRouteRoute
   '/account-management/devices-auth': typeof AccountManagementDevicesAuthRouteRoute
@@ -263,6 +281,7 @@ export interface FileRoutesById {
   '/account-management/vbucks-information': typeof AccountManagementVbucksInformationRouteRoute
   '/accounts/remove': typeof AccountsRemoveRouteRoute
   '/advanced-mode/account-inspector': typeof AdvancedModeAccountInspectorRouteRoute
+  '/advanced-mode/keyboard-bindings': typeof AdvancedModeKeyboardBindingsRouteRoute
   '/advanced-mode/matchmaking-track': typeof AdvancedModeMatchmakingTrackRouteRoute
   '/advanced-mode/world-info': typeof AdvancedModeWorldInfoRouteRoute
   '/information/credits': typeof InformationCreditsRouteRoute
@@ -284,6 +303,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/explorer-profiles'
     | '/games-launcher'
     | '/settings'
     | '/account-management/devices-auth'
@@ -294,6 +314,7 @@ export interface FileRouteTypes {
     | '/account-management/vbucks-information'
     | '/accounts/remove'
     | '/advanced-mode/account-inspector'
+    | '/advanced-mode/keyboard-bindings'
     | '/advanced-mode/matchmaking-track'
     | '/advanced-mode/world-info'
     | '/information/credits'
@@ -313,6 +334,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/explorer-profiles'
     | '/games-launcher'
     | '/settings'
     | '/account-management/devices-auth'
@@ -323,6 +345,7 @@ export interface FileRouteTypes {
     | '/account-management/vbucks-information'
     | '/accounts/remove'
     | '/advanced-mode/account-inspector'
+    | '/advanced-mode/keyboard-bindings'
     | '/advanced-mode/matchmaking-track'
     | '/advanced-mode/world-info'
     | '/information/credits'
@@ -342,6 +365,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/explorer-profiles'
     | '/games-launcher'
     | '/settings'
     | '/account-management/devices-auth'
@@ -352,6 +376,7 @@ export interface FileRouteTypes {
     | '/account-management/vbucks-information'
     | '/accounts/remove'
     | '/advanced-mode/account-inspector'
+    | '/advanced-mode/keyboard-bindings'
     | '/advanced-mode/matchmaking-track'
     | '/advanced-mode/world-info'
     | '/information/credits'
@@ -372,6 +397,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ExplorerProfilesRouteRoute: typeof ExplorerProfilesRouteRoute
   GamesLauncherRouteRoute: typeof GamesLauncherRouteRoute
   SettingsRouteRoute: typeof SettingsRouteRoute
   AccountManagementDevicesAuthRouteRoute: typeof AccountManagementDevicesAuthRouteRoute
@@ -382,6 +408,7 @@ export interface RootRouteChildren {
   AccountManagementVbucksInformationRouteRoute: typeof AccountManagementVbucksInformationRouteRoute
   AccountsRemoveRouteRoute: typeof AccountsRemoveRouteRoute
   AdvancedModeAccountInspectorRouteRoute: typeof AdvancedModeAccountInspectorRouteRoute
+  AdvancedModeKeyboardBindingsRouteRoute: typeof AdvancedModeKeyboardBindingsRouteRoute
   AdvancedModeMatchmakingTrackRouteRoute: typeof AdvancedModeMatchmakingTrackRouteRoute
   AdvancedModeWorldInfoRouteRoute: typeof AdvancedModeWorldInfoRouteRoute
   InformationCreditsRouteRoute: typeof InformationCreditsRouteRoute
@@ -407,6 +434,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/explorer-profiles': {
+      id: '/explorer-profiles'
+      path: '/explorer-profiles'
+      fullPath: '/explorer-profiles'
+      preLoaderRoute: typeof ExplorerProfilesRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/games-launcher': {
@@ -477,6 +511,13 @@ declare module '@tanstack/react-router' {
       path: '/advanced-mode/account-inspector'
       fullPath: '/advanced-mode/account-inspector'
       preLoaderRoute: typeof AdvancedModeAccountInspectorRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/advanced-mode/keyboard-bindings': {
+      id: '/advanced-mode/keyboard-bindings'
+      path: '/advanced-mode/keyboard-bindings'
+      fullPath: '/advanced-mode/keyboard-bindings'
+      preLoaderRoute: typeof AdvancedModeKeyboardBindingsRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/advanced-mode/matchmaking-track': {
@@ -596,6 +637,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ExplorerProfilesRouteRoute: ExplorerProfilesRouteRoute,
   GamesLauncherRouteRoute: GamesLauncherRouteRoute,
   SettingsRouteRoute: SettingsRouteRoute,
   AccountManagementDevicesAuthRouteRoute:
@@ -612,6 +654,8 @@ const rootRouteChildren: RootRouteChildren = {
   AccountsRemoveRouteRoute: AccountsRemoveRouteRoute,
   AdvancedModeAccountInspectorRouteRoute:
     AdvancedModeAccountInspectorRouteRoute,
+  AdvancedModeKeyboardBindingsRouteRoute:
+    AdvancedModeKeyboardBindingsRouteRoute,
   AdvancedModeMatchmakingTrackRouteRoute:
     AdvancedModeMatchmakingTrackRouteRoute,
   AdvancedModeWorldInfoRouteRoute: AdvancedModeWorldInfoRouteRoute,

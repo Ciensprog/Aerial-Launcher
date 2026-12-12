@@ -61,6 +61,7 @@ export const customizableMenuSettingsSchema = z
   .object({
     currentAlerts: z.boolean().default(true),
     gamesLauncher: z.boolean().default(true),
+    explorerProfiles: z.boolean().default(true),
 
     stwOperations: z.boolean().default(true),
     autoKick: z.boolean().default(true),
@@ -88,6 +89,7 @@ export const customizableMenuSettingsSchema = z
     matchmakingTrack: z.boolean().default(true),
     worldInfo: z.boolean().default(true),
     accountInspector: z.boolean().default(true),
+    keyboardBindings: z.boolean().default(true),
 
     myAccounts: z.boolean().default(true),
     showTotalAccounts: z.boolean().default(true),

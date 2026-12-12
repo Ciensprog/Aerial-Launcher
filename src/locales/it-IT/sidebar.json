@@ -9,7 +9,7 @@
       "taxi-service": "Servizio Taxi",
       "party": "Party",
       "save-quests": "Salva Sfide",
-      "daily-quests": "Missioni Giornaliere",
+      "daily-quests": "V-Bucks Grind",
       "homebase-name": "Nome Casabase",
       "xp-boosts": "Incrementi PE",
       "auto-pin-urns": "Auto-fissa Rovine",
@@ -37,6 +37,7 @@
     "options": {
       "matchmaking-track": "Traccia Matchmaking",
       "world-info": "World Info",
+      "keyboard-bindings": "Scorciatoie da tastiera",
       "account-inspector": "Ispettore Account"
     }
   },

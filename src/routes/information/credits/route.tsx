@@ -29,7 +29,182 @@ const links = {
   HyperionCSharp: 'https://github.com/HyperionCSharp/EpicGamesAPIDocs',
   SaseQ: 'https://github.com/SaseQ',
   PRO100KatYT: 'https://github.com/PRO100KatYT',
+  Vz: 'https://github.com/AlekxanderVz',
   eric_guest1: '',
+}
+
+type HistoryGroup = {
+  version: string
+  items: Array<[date: string, text: string]>
+}
+
+const history: Record<'Ciensprog' | 'kuda' | 'Vz', Array<HistoryGroup>> = {
+  Ciensprog: [
+    {
+      version: 'v1.1.0 - v1.3.0 (March - May 2024)',
+      items: [
+        ['Mar 30', 'First release of Aerial Launcher'],
+        ['Apr 23', 'Exchange codes generated with launcherAppClient2'],
+        ['Apr 29', 'Hide sensitive data'],
+        ['May 3', 'Custom display names for accounts'],
+      ],
+    },
+    {
+      version: 'v1.4.0 - v1.8.0 (May - August 2024)',
+      items: [
+        ['May 12', 'Account groups and tags'],
+        ['May 14', 'Save Quests'],
+        ['Jul 1', 'Party management'],
+        ['Jul 5', 'Homebase Name'],
+        ['Jul 9', 'Advanced Mode (developer features)'],
+        ['Jul 27', 'XP Boosts management'],
+        ['Jul 28', 'Recently invited players'],
+        ['Aug 12', 'Auto kick and auto claim'],
+        ['Aug 25', 'Auto-pin Urns'],
+        ['Aug 27', 'Device Auth management'],
+      ],
+    },
+    {
+      version: 'v1.9.0 - v1.10.1 (October 2024 - January 2025)',
+      items: [
+        ['Oct 7', 'Redeem Codes'],
+        ['Oct 10', 'V-Bucks Information'],
+        ['Nov 2', 'More app settings'],
+        ['Nov 3', 'Account ordering'],
+        ['Nov 17', 'Current Alerts'],
+        ['Jan 6', 'Translations (internationalization)'],
+      ],
+    },
+    {
+      version: 'v1.11.0 - v1.11.1 (April 2025)',
+      items: [['Apr 22', 'Auto Llamas']],
+    },
+    {
+      version: 'v1.12.0 - v1.12.3 (May 2025 - March 2026)',
+      items: [
+        ['May 1', 'Kill custom processes'],
+        [
+          'Feb 15',
+          'Taxi Service, reload service, new token generation and detect path button',
+        ],
+        ['Feb 16', 'Resources loaded locally, mission sync and automatic restart'],
+        ['Feb 20', 'Auto kick detection fixes'],
+        ['Mar 20', 'Automation fixes and new resources'],
+      ],
+    },
+    {
+      version: 'v1.14.0 (December 2026)',
+      items: [['Dec 10', 'Friends Management merged']],
+    },
+  ],
+  kuda: [
+    {
+      version: 'v1.13.0 (November 2026)',
+      items: [
+        [
+          'Nov 11',
+          'Epic Games Launcher v2 support, 30 s timeout on Epic requests, auto kick/claim keeps running after a failed request',
+        ],
+        [
+          'Nov 11',
+          'Fixes for exchange-code login, display names, free llamas, world info and the Auto Daily Quests setting',
+        ],
+        [
+          'Nov 18',
+          'Games Launcher improvements and Appearance settings (themes, accents, sidebar order)',
+        ],
+        ['Nov 19', 'Translations for all languages for the new features'],
+      ],
+    },
+    {
+      version: 'v1.14.0 - v1.14.2 (December 2026)',
+      items: [
+        [
+          'Dec 10',
+          'Release 1.14.0: EOS party fixes, STW Shop, Friends Management and updated dependencies',
+        ],
+        ['Dec 10', 'Friends Management made read-only (1.14.1)'],
+        [
+          'Dec 10',
+          'Info tips above the sidebar and installer from 324 MB to 166 MB (1.14.2)',
+        ],
+      ],
+    },
+    {
+      version: 'v1.14.3 (December 2026)',
+      items: [
+        [
+          'Dec 11',
+          'Party page back to the 1.13 layout with the Claim Rewards card',
+        ],
+        ['Dec 12', 'Auto-kick checked and fixed on real missions'],
+        ['Dec 12', 'STW Shop top bar with Buy all and a cart'],
+        [
+          'Dec 12',
+          'Friends Management: accept/decline all, Friends since, Find player, remove all, friend info panel, outgoing requests and blocklist',
+        ],
+        ['Dec 12', 'Launching Fortnite installed with the new Epic Games Launcher'],
+        ['Dec 12', 'Explorer Profiles'],
+        [
+          'Dec 12',
+          'Settings: remove accounts and check if their device auths still work',
+        ],
+        ['Dec 12', 'Home: Customize as a gear button'],
+        ['Dec 12', 'Credits with change history'],
+        [
+          'Dec 12',
+          'V-Bucks Grind: V-Bucks left today per account, grid view, Copy image, Hide names, Founders only',
+        ],
+        [
+          'Dec 12',
+          'Keyboard Binding: global shortcuts for kick, claim, invite, custom status, taxi and auto-kick, with sound',
+        ],
+        ['Dec 12', 'Fixes for the Alerts Overview crash and the sidebar badges'],
+      ],
+    },
+  ],
+  Vz: [
+    {
+      version: 'v1.14.0 (December 2026)',
+      items: [
+        ['Dec 7', 'Fixes and new features'],
+        ['Dec 8', 'Auto-kick fix'],
+        ['Dec 8', 'Automation and STW Shop improvements'],
+        ['Dec 9', 'Auto daily quests fix'],
+        ['Dec 9', 'Taxi service fixes and taxi reminder'],
+      ],
+    },
+  ],
+}
+
+function ChangeHistory({ groups }: { groups: Array<HistoryGroup> }) {
+  return (
+    <details className="group mt-2 text-sm">
+      <summary className="cursor-pointer select-none text-muted-foreground hover:text-foreground w-fit">
+        Changes
+      </summary>
+      <div className="border-l mt-2 pl-3 space-y-3">
+        {groups.map((group) => (
+          <div key={group.version}>
+            <div className="font-semibold">{group.version}</div>
+            <ul className="mt-1 space-y-1">
+              {group.items.map(([date, text]) => (
+                <li
+                  key={`${date}-${text}`}
+                  className="flex gap-2"
+                >
+                  <span className="shrink-0 text-muted-foreground w-12">
+                    {date}
+                  </span>
+                  <span>{text}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </details>
+  )
 }
 
 export const Route = createRoute({
@@ -81,6 +256,7 @@ export function ComponentRoute() {
                   Ciensprog <ExternalLink className="h-3 w-3" />
                 </a>
                 <div>The one and only developer of Aerial Launcher.</div>
+                <ChangeHistory groups={history.Ciensprog} />
               </li>
               <li className="item">
                 <a
@@ -96,6 +272,7 @@ export function ComponentRoute() {
                   features along the way. Lleva meses con la misma{' '}
                   <span onClick={handleSick}>tos ☠️</span>
                 </div>
+                <ChangeHistory groups={history.kuda} />
               </li>
               <li className="item">
                 <a
@@ -165,6 +342,21 @@ export function ComponentRoute() {
                   Daily quests were implemented by SaseQ using research
                   done by PRO100KatYT.
                 </div>
+              </li>
+              <li className="item">
+                <a
+                  href={links.Vz}
+                  className="link"
+                  onClick={openURL(links.Vz)}
+                  onAuxClick={whatIsThis()}
+                >
+                  Vz <ExternalLink className="h-3 w-3" />
+                </a>
+                <div>
+                  Fixed auto-kick and the taxi service, and improved
+                  Automation, the STW Shop and the automatic daily quests.
+                </div>
+                <ChangeHistory groups={history.Vz} />
               </li>
             </ul>
             <h2 className="mb-5 mt-5 text-3xl">Greetings</h2>

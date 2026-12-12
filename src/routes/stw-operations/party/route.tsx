@@ -1,9 +1,15 @@
 import { createRoute } from '@tanstack/react-router'
+import { Info } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { Route as RootRoute } from '../../__root'
 
 import { HomeBreadcrumb } from '../../../components/navigations/breadcrumb/home'
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+} from '../../../components/ui/alert'
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -11,9 +17,11 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from '../../../components/ui/breadcrumb'
+// import { Button } from '../../../components/ui/button'
 
-import { InviteCard } from './-invite'
 import { KickAllPartyCard } from './-kick-all-party'
+import { ClaimRewardsCard } from './-claim-rewards'
+import { InviteCard } from './-invite'
 import { LeaveMissionCard } from './-leave-mission'
 import { LeavePartyCard } from './-leave-party'
 
@@ -26,7 +34,7 @@ export const Route = createRoute({
 })
 
 export function RouteComponent() {
-  const { t } = useTranslation(['sidebar'])
+  const { t } = useTranslation(['sidebar', 'stw-operations'])
 
   useClaimedRewardsNotifications()
 
@@ -50,14 +58,23 @@ export function RouteComponent() {
 
       <div className="flex flex-grow">
         <div className="flex items-center justify-center w-full">
-          <div className="flex flex-col items-center py-4 space-y-5 w-full">
-            {/* Stacked on narrow windows, side by side when there is room */}
-            <div className="grid gap-5 max-w-lg px-4 w-full xl:grid-cols-3 xl:max-w-6xl">
-              <KickAllPartyCard />
-              <LeaveMissionCard />
+          <div className="flex flex-col items-center space-y-5 w-full">
+            <KickAllPartyCard />
+            <div className="flex flex-wrap gap-5 items-center justify-center">
+              <ClaimRewardsCard />
               <LeavePartyCard />
+              <LeaveMissionCard />
             </div>
+
             <InviteCard />
+
+            <Alert className="border-0 border-l-4 max-w-lg rounded-none w-full">
+              <Info className="h-4 w-4" />
+              <AlertTitle>{t('party.note.title', { ns: 'stw-operations' })}</AlertTitle>
+              <AlertDescription>
+                {t('party.note.description', { ns: 'stw-operations' })}
+              </AlertDescription>
+            </Alert>
           </div>
         </div>
       </div>

@@ -44,6 +44,13 @@ const currentClassNameHover =
 // text-primary follows the accent colour (white/black on the default theme)
 const activeClassName = 'text-primary dark:text-primary'
 
+/**
+ * Same box for every ACTIVE / ISSUE badge in the menu (fixed height, so
+ * Automation, Taxi Service and Custom Status always match).
+ */
+const STATUS_BADGE_CLASS =
+  'border box-border flex font-bold h-4 items-center leading-none px-2 rounded shrink-0 text-[0.65rem] uppercase'
+
 export function SidebarMenu({
   onOpenChange,
 }: {
@@ -163,7 +170,7 @@ export function SidebarMenu({
                         {status !== null && (
                           <span
                             className={cn(
-                              'border flex font-bold items-center leading-none px-2 rounded text-[0.65rem] uppercase',
+                              STATUS_BADGE_CLASS,
                               status === AutomationStatusType.ISSUE
                                 ? 'border-yellow-600 text-yellow-600'
                                 : 'border-green-600 text-green-600',
@@ -182,21 +189,21 @@ export function SidebarMenu({
                     </Link>
                   </li>
                 )}
-        {getMenuOptionVisibility('stwShop') && (
-        <li className="item">
-          <Link
-            to="/stw-operations/stw-shop"
-            className={cn(currentClassNameHover)}
-            activeProps={{
-            className: cn(activeClassName),
-            }}
-            onClick={goToPage}
-          onAuxClick={whatIsThis()}
-            >
-          {t('stw-operations.options.stw-shop')}
-          </Link>
-        </li>
-        )}
+                {getMenuOptionVisibility('party') && (
+                  <li className="item">
+                    <Link
+                      to="/stw-operations/party"
+                      className={currentClassNameHover}
+                      activeProps={{
+                        className: cn(activeClassName),
+                      }}
+                      onClick={goToPage}
+                      onAuxClick={whatIsThis()}
+                    >
+                      {t('stw-operations.options.party')}
+                    </Link>
+                  </li>
+                )}
                 {getMenuOptionVisibility('taxiService') && (
                   <li className="item">
                     <Link
@@ -213,7 +220,7 @@ export function SidebarMenu({
                         {tsStatus !== null && (
                           <span
                             className={cn(
-                              'border flex font-bold items-center leading-none px-2 rounded text-[0.65rem] uppercase',
+                              STATUS_BADGE_CLASS,
                               tsStatus === AutomationStatusType.ISSUE
                                 ? 'border-yellow-600 text-yellow-600'
                                 : 'border-green-600 text-green-600',
@@ -246,43 +253,18 @@ export function SidebarMenu({
                     <span className="flex flex-wrap gap-x-2 gap-y-0.5 items-center">
                       {t('stw-operations.options.custom-status')}
                       {customStatusActive && (
-                        <span className="border flex font-bold items-center leading-none px-2 rounded text-[0.65rem] uppercase border-green-600 text-green-600">
+                        <span
+                          className={cn(
+                            STATUS_BADGE_CLASS,
+                            'border-green-600 text-green-600',
+                          )}
+                        >
                           {t('stw-operations.auto-kick-status.active')}
                         </span>
                       )}
                     </span>
                   </Link>
                 </li>
-                )}
-                {getMenuOptionVisibility('party') && (
-                  <li className="item">
-                    <Link
-                      to="/stw-operations/party"
-                      className={currentClassNameHover}
-                      activeProps={{
-                        className: cn(activeClassName),
-                      }}
-                      onClick={goToPage}
-                      onAuxClick={whatIsThis()}
-                    >
-                      {t('stw-operations.options.party')}
-                    </Link>
-                  </li>
-                )}
-                {getMenuOptionVisibility('saveQuests') && (
-                  <li className="item">
-                    <Link
-                      to="/stw-operations/save-quests"
-                      className={currentClassNameHover}
-                      activeProps={{
-                        className: cn(activeClassName),
-                      }}
-                      onClick={goToPage}
-                      onAuxClick={whatIsThis()}
-                    >
-                      {t('stw-operations.options.save-quests')}
-                    </Link>
-                  </li>
                 )}
                 {getMenuOptionVisibility('dailyQuests') && (
                   <li className="item">
@@ -296,6 +278,36 @@ export function SidebarMenu({
                       onAuxClick={whatIsThis()}
                     >
                       {t('stw-operations.options.daily-quests')}
+                    </Link>
+                  </li>
+                )}
+        {getMenuOptionVisibility('stwShop') && (
+        <li className="item">
+          <Link
+            to="/stw-operations/stw-shop"
+            className={cn(currentClassNameHover)}
+            activeProps={{
+            className: cn(activeClassName),
+            }}
+            onClick={goToPage}
+          onAuxClick={whatIsThis()}
+            >
+          {t('stw-operations.options.stw-shop')}
+          </Link>
+        </li>
+        )}
+                {getMenuOptionVisibility('saveQuests') && (
+                  <li className="item">
+                    <Link
+                      to="/stw-operations/save-quests"
+                      className={currentClassNameHover}
+                      activeProps={{
+                        className: cn(activeClassName),
+                      }}
+                      onClick={goToPage}
+                      onAuxClick={whatIsThis()}
+                    >
+                      {t('stw-operations.options.save-quests')}
                     </Link>
                   </li>
                 )}
@@ -411,6 +423,28 @@ export function SidebarMenu({
                     </Link>
                   </li>
                 )}
+                {getMenuOptionVisibility('friendsManagement') && (
+                  <li className="item">
+                    <Link
+                      to="/account-management/friends-management"
+                      className={cn({
+                        [currentClassNameHover]: areThereAccounts,
+                        'cursor-not-allowed opacity-60':
+                          !areThereAccounts,
+                      })}
+                      activeProps={{
+                        className: cn({
+                          [activeClassName]: areThereAccounts,
+                        }),
+                      }}
+                      onClick={goToPage}
+                      onAuxClick={whatIsThis()}
+                      disabled={!areThereAccounts}
+                    >
+                      {t('account-management.options.friends-management')}
+                    </Link>
+                  </li>
+                )}
                 {getMenuOptionVisibility('redeemCodes') && (
                   <li className="item">
                     <Link
@@ -492,31 +526,28 @@ export function SidebarMenu({
                     </Link>
                   </li>
                 )}
-                {getMenuOptionVisibility('friendsManagement') && (
-                  <li className="item">
-                    <Link
-                      to="/account-management/friends-management"
-                      className={cn({
-                        [currentClassNameHover]: areThereAccounts,
-                        'cursor-not-allowed opacity-60':
-                          !areThereAccounts,
-                      })}
-                      activeProps={{
-                        className: cn({
-                          [activeClassName]: areThereAccounts,
-                        }),
-                      }}
-                      onClick={goToPage}
-                      onAuxClick={whatIsThis()}
-                      disabled={!areThereAccounts}
-                    >
-                      {t('account-management.options.friends-management')}
-                    </Link>
-                  </li>
-                )}
               </ul>
             </div>
           </>
+        )}
+      </>
+    ),
+    explorerProfiles: (
+      <>
+        {getMenuOptionVisibility('explorerProfiles') && (
+          <Link
+            to="/explorer-profiles"
+            className={cn(
+              'pl-3 py-2 text-muted-foreground',
+              currentClassNameHover,
+            )}
+            activeProps={{
+              className: cn(activeClassName),
+            }}
+            onClick={goToPage}
+          >
+            {t('explorer-profiles.title')}
+          </Link>
         )}
       </>
     ),
@@ -605,6 +636,21 @@ export function SidebarMenu({
                       onAuxClick={whatIsThis()}
                     >
                       {t('advanced-mode.options.world-info')}
+                    </Link>
+                  </li>
+                )}
+                {getMenuOptionVisibility('keyboardBindings') && (
+                  <li className="item">
+                    <Link
+                      to="/advanced-mode/keyboard-bindings"
+                      className={currentClassNameHover}
+                      activeProps={{
+                        className: cn(activeClassName),
+                      }}
+                      onClick={goToPage}
+                      onAuxClick={whatIsThis()}
+                    >
+                      {t('advanced-mode.options.keyboard-bindings')}
                     </Link>
                   </li>
                 )}

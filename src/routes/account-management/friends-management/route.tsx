@@ -26,6 +26,7 @@ import { FriendsSection } from './-sections/-friends'
 import { IncomingSection } from './-sections/-incoming'
 import { OutgoingSection } from './-sections/-outgoing'
 import { BlocklistSection } from './-sections/-blocklist'
+import { FindPlayer } from './-sections/-find-player'
 
 import { useCustomizableMenuSettingsVisibility } from '../../../hooks/settings'
 import { useAccountSelector, useFriendsActions } from './-hooks'
@@ -126,6 +127,8 @@ function Content() {
               </Button>
             </div>
           </div>
+
+          <FindPlayer />
 
           <div className="max-w-lg w-full">
             <Tabs

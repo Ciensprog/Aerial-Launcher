@@ -10,7 +10,7 @@
       "taxi-service": "Taxi Service",
       "party": "Party",
       "save-quests": "Save Quests",
-      "daily-quests": "Daily Quests",
+      "daily-quests": "V-Bucks Grind",
       "homebase-name": "Homebase Name",
       "xp-boosts": "XP Boosts",
       "auto-pin-urns": "Auto-pin Urns",
@@ -39,6 +39,7 @@
     "options": {
       "matchmaking-track": "Matchmaking Track",
       "world-info": "World Info",
+      "keyboard-bindings": "Keyboard Binding",
       "account-inspector": "Account Inspector"
     }
   },
@@ -60,5 +61,8 @@
   "version": {
     "release": "Release v{{version}}",
     "all-releases": "All Releases"
+  },
+  "explorer-profiles": {
+    "title": "Explorer Profiles"
   }
 }

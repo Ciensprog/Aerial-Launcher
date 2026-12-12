@@ -10,6 +10,15 @@
     "title": "踢出所有队员",
     "description": "队长将所有人踢出任务，然后使用助手账号自己也退出（如果已设置）。"
   },
+  "claim": {
+    "title": "离开任务后领取奖励",
+    "form": {
+      "submit-button": "领取奖励"
+    },
+    "notifications": {
+      "success": "奖励已领取"
+    }
+  },
   "leave": {
     "form": {
       "submit-button": "离开队伍"

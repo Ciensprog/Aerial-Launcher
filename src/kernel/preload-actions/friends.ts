@@ -6,7 +6,11 @@ import type {
   FriendBlock,
   FriendIncoming,
   FriendOutgoing,
+  FriendsBulkAction,
   FriendsSummary,
+  PlayerAction,
+  PlayerActionResult,
+  PlayerLookupResult,
 } from '../../types/services/friends'
 
 import { ipcRenderer } from 'electron'
@@ -15,6 +19,45 @@ import { ElectronAPIEventKeys } from '../../config/constants/main-process'
 
 export function requestFriendsSummary(account: AccountData) {
   ipcRenderer.send(ElectronAPIEventKeys.GetFriendsSummary, account)
+}
+
+export function lookupFriendPlayer(
+  account: AccountData,
+  query: string
+): Promise<PlayerLookupResult> {
+  return ipcRenderer.invoke('friends:player:lookup', account, query)
+}
+
+export function friendPlayerAction(
+  account: AccountData,
+  friendId: string,
+  action: PlayerAction
+): Promise<PlayerActionResult> {
+  return ipcRenderer.invoke('friends:player:action', account, friendId, action)
+}
+
+export function friendsBulkAction(
+  account: AccountData,
+  action: FriendsBulkAction,
+): Promise<{
+  total: number
+  succeeded: number
+  failed: number
+  error: string | null
+}> {
+  return ipcRenderer.invoke('friends:bulk-action', account, action)
+}
+
+export function respondToIncomingFriends(
+  account: AccountData,
+  action: 'accept' | 'decline'
+): Promise<{
+  total: number
+  succeeded: number
+  failed: number
+  error: string | null
+}> {
+  return ipcRenderer.invoke('friends:incoming:respond', account, action)
 }
 
 export function requestBlockFriends(

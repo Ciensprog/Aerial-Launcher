@@ -10,6 +10,15 @@
     "title": "Caccia tutto il party",
     "description": "Il leader caccia tutti dalla missione e poi esce anche lui, usando l'account Helper (se configurato)."
   },
+  "claim": {
+    "title": "Reclama ricompense dopo esser uscito",
+    "form": {
+      "submit-button": "Reclama Ricompense"
+    },
+    "notifications": {
+      "success": "Ricompense reclamate"
+    }
+  },
   "leave": {
     "form": {
       "submit-button": "Esci Dal Party"

@@ -2,13 +2,12 @@ import type { ColumnDef } from '@tanstack/react-table'
 import type { FriendsSummary } from '../../../types/services/friends'
 
 /**
- * Friends Management is read-only for now.
- *
- * The remove/block/unblock/accept actions and the row selection were
- * unfinished: they never reached Epic, only changed the list on screen,
- * and "remove" switched to a "remove everything" mode whenever the number
- * of selected rows matched the friends total (even from the Incoming or
- * Outgoing tabs). They come back once each action calls Epic per friend.
+ * Friends Management actions all go through the main process, which reads
+ * the relation from Epic again before acting:
+ * - clicking a row opens the player panel (-sections/-player-panel.tsx)
+ *   with the actions allowed for the current relation;
+ * - "Accept all" / "Decline all" (Incoming), "Remove all friends",
+ *   "Cancel all requests" (Outgoing) and "Unblock all" (Blocklist).
  */
 
 type Row = {
@@ -43,9 +42,97 @@ function nameColumn<Data extends Row>(): ColumnDef<Data> {
   }
 }
 
+/**
+ * "2y 3m", "5m 12d", "8d", "today"
+ */
+export function formatFriendsFor(created: string, now = Date.now()) {
+  const start = new Date(created)
+
+  if (Number.isNaN(start.getTime())) {
+    return null
+  }
+
+  const end = new Date(now)
+  let months =
+    (end.getFullYear() - start.getFullYear()) * 12 +
+    (end.getMonth() - start.getMonth())
+
+  if (end.getDate() < start.getDate()) {
+    months -= 1
+  }
+
+  const anchor = new Date(start)
+  anchor.setMonth(start.getMonth() + months)
+  const days = Math.max(
+    0,
+    Math.floor((end.getTime() - anchor.getTime()) / 86_400_000)
+  )
+  const years = Math.floor(months / 12)
+  const restMonths = months % 12
+
+  if (years > 0) {
+    return restMonths > 0 ? `${years}y ${restMonths}m` : `${years}y`
+  }
+
+  if (months > 0) {
+    return days > 0 ? `${months}m ${days}d` : `${months}m`
+  }
+
+  return days > 0 ? `${days}d` : 'today'
+}
+
+function friendsSinceColumn<
+  Data extends { created: string },
+>(): ColumnDef<Data> {
+  return {
+    id: 'created',
+    accessorFn: (row) => new Date(row.created).getTime() || 0,
+    enableGlobalFilter: false,
+    header: ({ column }) => {
+      const sorted = column.getIsSorted()
+
+      return (
+        <button
+          type="button"
+          className="flex gap-1 items-center ml-auto pr-4 whitespace-nowrap"
+          onClick={() => column.toggleSorting(sorted === 'asc')}
+          title="Sort by how long you have been friends"
+        >
+          Friends since
+          <span className="text-muted-foreground text-xs w-3">
+            {sorted === 'asc' ? '\u25B2' : sorted === 'desc' ? '\u25BC' : ''}
+          </span>
+        </button>
+      )
+    },
+    cell: ({ row }) => {
+      const created = row.original.created
+      const date = new Date(created)
+      const duration = formatFriendsFor(created)
+
+      if (!duration) {
+        return <div className="pr-4 text-muted-foreground text-right">-</div>
+      }
+
+      return (
+        <div
+          className="flex flex-col items-end pr-4 py-1"
+          title={date.toLocaleString()}
+        >
+          <span>{duration}</span>
+          <span className="text-muted-foreground text-xs">
+            {date.toLocaleDateString()}
+          </span>
+        </div>
+      )
+    },
+  }
+}
+
 export function useFriendsColumns() {
   const columns: Array<ColumnDef<FriendsSummary['friends'][number]>> = [
     nameColumn(),
+    friendsSinceColumn(),
   ]
 
   return { columns }

@@ -107,8 +107,14 @@ export function useTableConfig<Data extends Record<string, unknown>>({
 
 export function CustomTable<Data extends Record<string, unknown>>({
   table,
+  onRowClick,
+  activeRowId,
 }: {
   table: TableDefinition<Data>
+  /** Makes rows clickable */
+  onRowClick?: (row: Data) => void
+  /** Row id highlighted as open */
+  activeRowId?: string | null
 }) {
   return (
     <Table>
@@ -144,9 +150,15 @@ export function CustomTable<Data extends Record<string, unknown>>({
         {table.getRowModel().rows?.length ? (
           table.getRowModel().rows.map((row, index) => (
             <TableRow
-              data-state={row.getIsSelected() && 'selected'}
-              className="h-11 relative z-0"
+              data-state={
+                (row.getIsSelected() || row.id === activeRowId) && 'selected'
+              }
+              className={cn(
+                'h-11 relative z-0',
+                onRowClick && 'cursor-pointer',
+              )}
               key={row.id}
+              onClick={onRowClick ? () => onRowClick(row.original) : undefined}
             >
               {row.getVisibleCells().map((cell) => (
                 <TableCell

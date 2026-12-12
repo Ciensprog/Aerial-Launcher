@@ -262,11 +262,12 @@ export function HomeAlerts() {
           <SheetTrigger asChild>
             <Button
               variant="secondary"
-              size="sm"
-              className="flex-shrink-0 gap-1.5"
+              size="icon"
+              className="flex-shrink-0 size-9"
+              title="Customize Home"
+              aria-label="Customize Home"
             >
               <Settings className="size-4" />
-              Customize
             </Button>
           </SheetTrigger>
           <SheetContent
@@ -370,7 +371,7 @@ export function HomeAlerts() {
         </div>
       ) : selectedSections.length === 0 ? (
         <div className="mt-10 text-center text-sm text-muted-foreground">
-          No sections selected. Click &quot;Customize&quot; to choose which
+          No sections selected. Click the gear button to choose which
           rewards appear here.
         </div>
       ) : (

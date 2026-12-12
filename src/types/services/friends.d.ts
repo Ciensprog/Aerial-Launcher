@@ -60,3 +60,50 @@ export type FriendsSummary = {
   settings: AccountSettings | null
   limitsReached: AccountLimitsReached | null
 }
+
+export type PlayerRelationStatus =
+  | 'self'
+  | 'friend'
+  | 'incoming'
+  | 'outgoing'
+  | 'blocked'
+  | 'none'
+
+export type PlayerRelation = {
+  status: PlayerRelationStatus
+  created: string | null
+  alias: string | null
+  note: string | null
+  mutual: number | null
+  favorite: boolean | null
+}
+
+export type PlayerLookupResult = {
+  error: string | null
+  player: {
+    accountId: string
+    displayName: string | null
+    platforms: Array<{ type: string; name: string }>
+  } | null
+  relation: PlayerRelation | null
+}
+
+export type PlayerAction =
+  | 'add'
+  | 'accept'
+  | 'decline'
+  | 'cancel'
+  | 'remove'
+  | 'block'
+  | 'unblock'
+
+export type PlayerActionResult = {
+  ok: boolean
+  error: string | null
+  relation: PlayerRelation | null
+}
+
+export type FriendsBulkAction =
+  | 'remove-friends'
+  | 'cancel-outgoing'
+  | 'unblock-all'

@@ -7,9 +7,13 @@ import {
   useTableConfig,
 } from '../../../../components/ui/extended/form/table'
 
+import { useState } from 'react'
+
 import { useBlocklistColumns } from '../-columns'
 
 import { numberWithCommaSeparator } from '../../../../lib/parsers/numbers'
+
+import { BulkActionButton, PlayerPanel } from './-player-panel'
 
 export function BlocklistSection({
   data,
@@ -17,6 +21,8 @@ export function BlocklistSection({
   data: FriendsSummary['blocklist']
 }) {
   const { columns } = useBlocklistColumns()
+
+  const [openId, setOpenId] = useState<string | null>(null)
 
   const { perPageList, table } = useTableConfig({
     columns,
@@ -33,6 +39,12 @@ export function BlocklistSection({
         </div>
       </div>
 
+      <BulkActionButton
+        action="unblock-all"
+        count={data.length}
+        label="Unblock all"
+      />
+
       <div className="flex gap-3 items-center max-w-lg w-full">
         <CustomSearch
           table={table}
@@ -40,8 +52,26 @@ export function BlocklistSection({
         />
       </div>
 
+      {openId && (
+        <PlayerPanel
+          key={openId}
+          accountId={openId}
+          onClose={() => setOpenId(null)}
+        />
+      )}
+
+      <p className="max-w-lg text-center text-muted-foreground text-xs w-full">
+        Click a player to see their info and actions.
+      </p>
+
       <div className="border max-w-lg rounded w-full">
-        <CustomTable table={table} />
+        <CustomTable
+          table={table}
+          activeRowId={openId}
+          onRowClick={(row) =>
+            setOpenId((prev) => (prev === row.accountId ? null : row.accountId))
+          }
+        />
       </div>
 
       <CustomTablePagination

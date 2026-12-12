@@ -39,6 +39,13 @@ export function scanEpicGames(
     }
   }
 
+  // New Epic Games Launcher (EGL v2): its own install list, authoritative,
+  // so the folder filter above does not apply (it installs to
+  // %USERPROFILE%\Epic Games by default).
+  for (const entry of readEglv2Installations()) {
+    addOrReplace(byAppName, entry)
+  }
+
   const games = [...byAppName.values()]
   games.sort((a, b) => {
     if (a.editor !== b.editor) return a.editor ? -1 : 1
@@ -217,4 +224,77 @@ function pickBetterEntry(a: ScannedGame, b: ScannedGame): ScannedGame {
   }
 
   return a.displayName.length >= b.displayName.length ? a : b
+}
+
+/**
+ * %LOCALAPPDATA%\com.epicgames.eglv2\installations.jsonl: JSON Lines,
+ * append-only, last line per installationId wins. Titles come from the
+ * launcher's catalog cache, or the install folder name.
+ */
+function readEglv2Installations(): ScannedGame[] {
+  const root = path.join(process.env.LOCALAPPDATA ?? '', 'com.epicgames.eglv2')
+  const file = path.join(root, 'installations.jsonl')
+
+  if (!process.env.LOCALAPPDATA || !existsSync(file)) return []
+
+  const latest = new Map<string, Record<string, unknown>>()
+
+  try {
+    for (const line of readFileSync(file, 'utf8').split(/\r?\n/)) {
+      if (!line.trim()) continue
+      try {
+        const entry = JSON.parse(line) as Record<string, unknown>
+        if (typeof entry.installationId === 'string' && entry.installationId) {
+          latest.set(entry.installationId, entry)
+        }
+      } catch {
+        //
+      }
+    }
+  } catch {
+    return []
+  }
+
+  let titles: Record<string, { item?: { title?: string } }> = {}
+
+  try {
+    const catalog = JSON.parse(
+      readFileSync(path.join(root, 'cache', 'prod', 'catalog-cache.json'), 'utf8'),
+    ) as { items?: Record<string, { item?: { title?: string } }> }
+    titles = catalog.items ?? {}
+  } catch {
+    //
+  }
+
+  const games: ScannedGame[] = []
+
+  for (const entry of latest.values()) {
+    if (entry.parentInstallationId || entry.complete === false) continue
+
+    const dir = typeof entry.dir === 'string' ? entry.dir.trim() : ''
+    const launchExecutable =
+      typeof entry.launchExecutable === 'string' ? entry.launchExecutable.trim() : ''
+    if (!dir || !launchExecutable || !existsSync(dir)) continue
+    if (/fortnite(launcher|client)|fortnitegame/i.test(launchExecutable)) continue
+
+    const itemId = typeof entry.itemId === 'string' ? entry.itemId : ''
+    const artifactId = typeof entry.artifactId === 'string' ? entry.artifactId : ''
+    const appName = artifactId || itemId || path.basename(dir)
+    const displayName =
+      titles[itemId]?.item?.title?.trim() || path.basename(path.resolve(dir))
+    if (shouldSkip(appName, displayName, launchExecutable)) continue
+
+    const built = buildEntry(
+      appName,
+      displayName,
+      path.resolve(dir),
+      launchExecutable,
+      typeof entry.version === 'string' ? entry.version : undefined,
+      typeof entry.namespace === 'string' ? entry.namespace : undefined,
+      typeof entry.launchCommand === 'string' ? entry.launchCommand : undefined,
+    )
+    if (built) games.push(built)
+  }
+
+  return games
 }

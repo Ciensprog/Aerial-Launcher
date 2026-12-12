@@ -10,6 +10,15 @@
     "title": "Wyrzuć całą ekipę",
     "description": "Lider wyrzuca wszystkich z misji, a potem sam wychodzi, korzystając z konta Helper (jeśli jest ustawione)."
   },
+  "claim": {
+    "title": "Odbierz nagrody po opuszczeniu misji",
+    "form": {
+      "submit-button": "Odbierz nagrody"
+    },
+    "notifications": {
+      "success": "Nagrody odebrane"
+    }
+  },
   "leave": {
     "form": {
       "submit-button": "Opuść ekipę"

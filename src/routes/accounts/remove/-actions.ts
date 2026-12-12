@@ -1,3 +1,4 @@
+import type { AccountData } from '../../../types/accounts'
 import type { GroupRecord } from '../../../types/groups'
 
 import { useNavigate } from '@tanstack/react-router'
@@ -103,14 +104,20 @@ export function useHandleRemove() {
   const { removeAccount: removeAccountFromUrns } =
     useGetAutoPinUrnActions()
 
-  const handleRemove = (config?: { defaultRedirect?: boolean }) => {
-    if (!selected) {
+  const handleRemove = (config?: {
+    defaultRedirect?: boolean
+    /** Account to remove; the selected account when left out */
+    account?: AccountData
+  }) => {
+    const target = config?.account ?? selected
+
+    if (!target) {
       return
     }
 
     const newGroups = Object.entries(groupList).reduce(
       (accumulator, [accountId, tags]) => {
-        if (selected.accountId !== accountId) {
+        if (target.accountId !== accountId) {
           accumulator[accountId] = tags
         }
 
@@ -122,36 +129,36 @@ export function useHandleRemove() {
     clearPartySelectors.forEach((currentForm) => {
       currentForm.updateAccounts(
         currentForm.accounts.filter(
-          (option) => option.value !== selected.accountId
+          (option) => option.value !== target.accountId
         )
       )
     })
     clearForms.forEach((currentForm) => {
       currentForm.updateAccounts(
         currentForm.accounts.filter(
-          (accountId) => accountId !== selected.accountId
+          (accountId) => accountId !== target.accountId
         )
       )
     })
 
-    removeAccountFromAutoKick(selected.accountId)
-    removeAccountFromUrns(selected.accountId)
+    removeAccountFromAutoKick(target.accountId)
+    removeAccountFromUrns(target.accountId)
     registerGroups(newGroups)
     rawSaveQuestsUpdateAccounts(
       selectedAccounts.filter(
-        (accountId) => accountId !== selected.accountId
+        (accountId) => accountId !== target.accountId
       )
     )
 
-    window.electronAPI.autoPinUrnsRemove(selected.accountId)
-    window.electronAPI.onRemoveAccount(selected.accountId)
+    window.electronAPI.autoPinUrnsRemove(target.accountId)
+    window.electronAPI.onRemoveAccount(target.accountId)
     window.electronAPI.updateGroups(newGroups)
 
-    const total = Object.values(removeAccount(selected.accountId)).length
+    const total = Object.values(removeAccount(target.accountId)).length
 
     toast(
       t('notifications.remove.success', {
-        name: parseCustomDisplayName(selected),
+        name: parseCustomDisplayName(target),
       })
     )
 

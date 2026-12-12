@@ -89,7 +89,8 @@
     "button": "Iniciar Juego",
     "notifications": {
       "success": "El juego ha sido iniciado en la cuenta {{name}}",
-      "error": "Ocurrió un error al iniciar el juego en la cuenta {{name}}, por favor intenta más tarde"
+      "error": "Ocurrió un error al iniciar el juego en la cuenta {{name}}, por favor intenta más tarde",
+      "not-found": "No se encontró Fortnite. Revisa la ruta de Fortnite en Ajustes (el nuevo Epic Games Launcher lo instala en C:\\Users\\<tu usuario>\\Epic Games\\Fortnite)."
     }
   },
   "close-game": {
