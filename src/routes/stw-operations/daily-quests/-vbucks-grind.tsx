@@ -513,23 +513,70 @@ export function VBucksGrind() {
             ref={gridRef}
             className="p-3 rounded-lg space-y-3"
           >
-            <div className="flex flex-col gap-1">
-              <span className="flex gap-2 items-center font-semibold">
-                <img
-                  src={vbucksIcon}
-                  alt=""
-                  className="size-5"
-                />
-                V-Bucks Grind ·{' '}
-                {new Date().toLocaleDateString([], {
-                  day: 'numeric',
-                  month: 'short',
-                  year: 'numeric',
-                })}
-              </span>
-              {overall && <SummaryLine summary={overall} />}
+            <div className="flex flex-wrap gap-x-6 gap-y-2 items-end justify-between">
+              <div>
+                <span className="flex gap-2 items-center font-semibold text-sm">
+                  <img
+                    src={vbucksIcon}
+                    alt=""
+                    className="size-4"
+                  />
+                  V-Bucks Grind ·{' '}
+                  {new Date().toLocaleDateString([], {
+                    day: 'numeric',
+                    month: 'short',
+                    year: 'numeric',
+                  })}{' '}
+                  · {accountsArray.length} accounts
+                </span>
+                {overall && (
+                  <span className="flex gap-1.5 items-center mt-1 text-muted-foreground text-xs">
+                    Left today:
+                    <Amount
+                      icon={vbucksIcon}
+                      value={overall.vbucksLeft}
+                      className="text-white"
+                    />
+                    {overall.xrayLeft > 0 && (
+                      <Amount
+                        icon={xrayIcon}
+                        value={overall.xrayLeft}
+                        className="text-white"
+                      />
+                    )}
+                  </span>
+                )}
+              </div>
+              {overall && (
+                <div className="flex flex-col items-end">
+                  <span className="text-green-500 text-xs uppercase tracking-wide">
+                    Farmed today
+                  </span>
+                  <span className="flex gap-2 items-center">
+                    <img
+                      src={vbucksIcon}
+                      alt=""
+                      className="size-9"
+                    />
+                    <span className="font-extrabold text-4xl text-green-500">
+                      {overall.vbucksDone.toLocaleString()}
+                    </span>
+                  </span>
+                  {overall.xrayDone > 0 && (
+                    <span className="flex gap-1 items-center text-muted-foreground text-xs">
+                      +
+                      <img
+                        src={xrayIcon}
+                        alt=""
+                        className="size-3.5"
+                      />
+                      {overall.xrayDone.toLocaleString()} X-Ray tickets
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
-            <div className="gap-2 grid grid-cols-[repeat(auto-fill,minmax(8.75rem,1fr))]">
+            <div className="gap-1.5 grid grid-cols-[repeat(auto-fill,minmax(7rem,1fr))]">
                 {accountsArray.map((account) => {
                   const result = results[account.accountId]
                   const isChecking = checking.includes(account.accountId)
@@ -600,13 +647,13 @@ function AccountRow({
     return (
       <div
         className={cn(
-          'bg-muted/10 border flex flex-col gap-2 p-2.5 rounded-lg',
+          'bg-muted/10 border flex flex-col gap-1 p-1.5 rounded-md',
           isDone && 'bg-green-500/10 border-green-500/50',
         )}
       >
         <div className="flex gap-1 items-center">
           <span
-            className="flex-1 font-semibold min-w-0 text-sm truncate"
+            className="flex-1 font-semibold min-w-0 text-xs truncate"
             title={name}
           >
             {name}
@@ -625,22 +672,22 @@ function AccountRow({
         </div>
 
         {!result ? (
-          <span className="py-3 text-center text-muted-foreground text-xs">
+          <span className="py-1.5 text-center text-muted-foreground text-[10px]">
             Not checked
           </span>
         ) : !result.available ? (
           <span
-            className="py-3 text-center text-red-400 text-xs"
+            className="py-1.5 text-center text-red-400 text-[10px]"
             title={result.errorMessage ?? undefined}
           >
             Could not check
           </span>
         ) : (
           <>
-            <div className="flex flex-col items-center py-1">
+            <div className="flex flex-col items-center">
               {isDone ? (
-                <span className="flex gap-1 items-center font-bold text-green-500 text-lg">
-                  <CheckIcon className="size-5" />
+                <span className="flex gap-1 items-center font-bold text-green-500 text-sm">
+                  <CheckIcon className="size-4" />
                   Done
                 </span>
               ) : (
@@ -648,14 +695,14 @@ function AccountRow({
                   <img
                     src={vbucksIcon}
                     alt=""
-                    className="size-6"
+                    className="size-4"
                   />
-                  <span className="font-bold text-2xl">
+                  <span className="font-bold text-base">
                     {(summary?.vbucksLeft ?? 0).toLocaleString()}
                   </span>
                 </span>
               )}
-              <span className="text-[11px] text-muted-foreground">
+              <span className="text-[10px] text-muted-foreground">
                 {isDone ? (
                   <>
                     {(summary?.vbucksDone ?? 0).toLocaleString()} V-Bucks today
@@ -671,16 +718,10 @@ function AccountRow({
               </span>
               {!result.founder && (
                 <span
-                  className="flex gap-1 items-center mt-0.5 text-[10px] text-muted-foreground"
-                  title="Not a founder: daily quests give X-Ray tickets"
+                  className="mt-0.5 text-[9px] text-muted-foreground uppercase whitespace-nowrap"
+                  title={`Not a founder: daily quests give X-Ray tickets (${summary?.xrayLeft ?? 0} left)`}
                 >
-                  No founder ·
-                  <img
-                    src={xrayIcon}
-                    alt=""
-                    className="size-3"
-                  />
-                  {summary?.xrayLeft ?? 0} left
+                  No founder
                 </span>
               )}
             </div>
@@ -694,7 +735,7 @@ function AccountRow({
                   <span
                     key={alert.alertId}
                     className={cn(
-                      'border flex font-bold items-center justify-center rounded size-5 text-[10px] uppercase',
+                      'border flex font-bold items-center justify-center rounded size-4 text-[9px] uppercase',
                       done
                         ? 'bg-green-500/20 border-green-500 text-green-500'
                         : 'border-[color:var(--zone-color)] text-[color:var(--zone-color)]',
@@ -702,7 +743,7 @@ function AccountRow({
                     style={{ '--zone-color': zone.color } as CSSProperties}
                     title={`⚡${alert.mission.ui.powerLevel} · ${alert.quantity} V-Bucks · ${done ? 'done' : 'not done'}`}
                   >
-                    {done ? <CheckIcon className="size-3.5" /> : zone.letter}
+                    {done ? <CheckIcon className="size-3" /> : zone.letter}
                   </span>
                 )
               })}
@@ -713,7 +754,7 @@ function AccountRow({
                 <span
                   key={quest.questId}
                   className={cn(
-                    'border flex items-center justify-center rounded-full size-5',
+                    'border flex items-center justify-center rounded-full size-4',
                     quest.state === 'claimed'
                       ? 'bg-green-500/20 border-green-500 text-green-500'
                       : 'border-muted-foreground/40 text-muted-foreground',
@@ -721,9 +762,9 @@ function AccountRow({
                   title={`${quest.name} · ${quest.state === 'claimed' ? 'done' : 'not done'}`}
                 >
                   {quest.state === 'claimed' ? (
-                    <CheckIcon className="size-3.5" />
+                    <CheckIcon className="size-3" />
                   ) : (
-                    <span className="text-[8px]">D</span>
+                    <span className="text-[7px]">D</span>
                   )}
                 </span>
               ))}
