@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import type { WorldInfoMission } from '../../../types/data/advanced-mode/world-info'
 import type {
   VBucksGrindAccount,
@@ -5,7 +6,7 @@ import type {
 } from '../../../kernel/core/vbucks-grind'
 
 import { CheckIcon, UpdateIcon } from '@radix-ui/react-icons'
-import { SquareCheckBigIcon, SquareIcon } from 'lucide-react'
+import { Rows3, SquareCheckBigIcon, SquareIcon } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { create } from 'zustand'
@@ -191,6 +192,17 @@ export function VBucksGrind() {
   const { data: worldInfo, isFetching } = useWorldInfo()
   const { results, setResults } = useGrindStore()
   const [checkingAll, setCheckingAll] = useState(false)
+  const [compact, setCompact] = useState(
+    () => localStorage.getItem('vbucks-grind:compact') === '1',
+  )
+
+  const toggleCompact = () => {
+    setCompact((prev) => {
+      localStorage.setItem('vbucks-grind:compact', prev ? '0' : '1')
+
+      return !prev
+    })
+  }
   const [checking, setChecking] = useState<Array<string>>([])
 
   const alerts = useMemo(() => {
@@ -314,6 +326,17 @@ export function VBucksGrind() {
             {checkingAll && <UpdateIcon className="animate-spin size-4" />}
             Check all accounts ({accountsArray.length})
           </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant={compact ? 'default' : 'secondary'}
+            className="gap-1.5"
+            onClick={toggleCompact}
+            title="One line per account"
+          >
+            <Rows3 className="size-4" />
+            Compact
+          </Button>
           <span className="flex gap-1.5 items-center text-muted-foreground text-xs">
             Today: {alerts.length} V-Bucks alerts ·
             <img
@@ -334,7 +357,7 @@ export function VBucksGrind() {
           )}
         </div>
       </CardHeader>
-      <CardContent className="pt-6 space-y-3">
+      <CardContent className={cn('pt-6', compact ? 'space-y-1' : 'space-y-3')}>
         {accountsArray.map((account) => {
           const result = results[account.accountId]
           const isChecking = checking.includes(account.accountId)
@@ -342,6 +365,7 @@ export function VBucksGrind() {
           return (
             <AccountRow
               key={account.accountId}
+              compact={compact}
               name={parseCustomDisplayName(account)}
               result={result}
               alerts={alerts}
@@ -357,12 +381,14 @@ export function VBucksGrind() {
 
 function AccountRow({
   alerts,
+  compact,
   isChecking,
   name,
   result,
   onCheck,
 }: {
   alerts: Array<VBucksAlert>
+  compact: boolean
   isChecking: boolean
   name: string
   result?: VBucksGrindAccount
@@ -374,6 +400,108 @@ function AccountRow({
   const summary = summarize(result, alerts)
   const isDone =
     !!summary && summary.vbucksLeft === 0 && summary.xrayLeft === 0
+
+  if (compact) {
+    return (
+      <div
+        className={cn(
+          'border flex flex-wrap gap-x-3 gap-y-1 items-center px-2 py-1 rounded text-xs',
+          isDone && 'border-green-500/40 bg-green-500/5',
+        )}
+      >
+        <span
+          className="font-semibold shrink-0 truncate w-28"
+          title={name}
+        >
+          {name}
+        </span>
+
+        {!result ? (
+          <span className="flex-1 text-muted-foreground">Not checked</span>
+        ) : !result.available ? (
+          <span
+            className="flex-1 text-red-400 truncate"
+            title={result.errorMessage ?? undefined}
+          >
+            {result.errorMessage}
+          </span>
+        ) : (
+          <>
+            <span className="flex gap-1 items-center shrink-0">
+              {alerts.map((alert) => {
+                const done = claimed.has(alert.alertId)
+                const zone = alert.mission.ui.mission.zone
+
+                return (
+                  <span
+                    key={alert.alertId}
+                    className={cn(
+                      'border flex font-bold items-center justify-center rounded size-5 text-[10px] uppercase',
+                      done
+                        ? 'bg-green-500/20 border-green-500 text-green-500'
+                        : 'border-[color:var(--zone-color)] text-[color:var(--zone-color)]',
+                    )}
+                    style={{ '--zone-color': zone.color } as CSSProperties}
+                    title={`⚡${alert.mission.ui.powerLevel} · ${alert.quantity} V-Bucks · ${done ? 'done' : 'not done'}`}
+                  >
+                    {done ? <CheckIcon className="size-3.5" /> : zone.letter}
+                  </span>
+                )
+              })}
+            </span>
+            <span className="flex gap-1 items-center shrink-0">
+              {quests.map((quest) => (
+                <span
+                  key={quest.questId}
+                  className={cn(
+                    'inline-block rounded-full size-2.5',
+                    quest.state === 'claimed'
+                      ? 'bg-green-500'
+                      : 'border border-muted-foreground/60',
+                  )}
+                  title={`${quest.name} · ${quest.state === 'claimed' ? 'done' : 'not done'}`}
+                />
+              ))}
+            </span>
+            <span className="flex-1" />
+            {summary && (
+              <span className="flex gap-2 items-center shrink-0">
+                <Amount
+                  icon={vbucksIcon}
+                  value={summary.vbucksDone}
+                  className="text-green-500"
+                />
+                <span className="text-muted-foreground">/</span>
+                <Amount
+                  icon={vbucksIcon}
+                  value={summary.vbucksLeft}
+                />
+                {summary.xrayLeft > 0 && (
+                  <Amount
+                    icon={xrayIcon}
+                    value={summary.xrayLeft}
+                  />
+                )}
+              </span>
+            )}
+          </>
+        )}
+
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          className="h-6 px-1.5"
+          onClick={onCheck}
+          disabled={isChecking}
+          title="Reload this account"
+          aria-label="Reload this account"
+        >
+          <UpdateIcon className={cn('size-3.5', isChecking && 'animate-spin')} />
+        </Button>
+      </div>
+    )
+  }
 
   return (
     <div className="bg-muted/10 border rounded-lg">
