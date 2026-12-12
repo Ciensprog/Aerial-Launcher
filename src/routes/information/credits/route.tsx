@@ -176,10 +176,14 @@ export function ComponentRoute() {
                 >
                   Vz <ExternalLink className="h-3 w-3" />
                 </a>
-                <div>
-                  Fixed auto-kick and the taxi service, and improved
-                  Automation, the STW Shop and the automatic daily quests.
-                </div>
+                <div>Contributed to v1.14.0 (December 2026):</div>
+                <ul className="list-disc mt-1 pl-5 text-sm">
+                  <li>Dec 7: fixes and new features</li>
+                  <li>Dec 8: auto-kick fix</li>
+                  <li>Dec 8: Automation and STW Shop improvements</li>
+                  <li>Dec 9: auto daily quests fix</li>
+                  <li>Dec 9: taxi service fixes and taxi reminder</li>
+                </ul>
               </li>
             </ul>
             <h2 className="mb-5 mt-5 text-3xl">Greetings</h2>
