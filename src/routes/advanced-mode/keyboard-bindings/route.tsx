@@ -8,7 +8,7 @@ import type {
 
 import { CheckIcon, UpdateIcon } from '@radix-ui/react-icons'
 import { createRoute } from '@tanstack/react-router'
-import { Keyboard, Plus, Trash2 } from 'lucide-react'
+import { ChevronDown, Keyboard, Plus, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -23,6 +23,7 @@ import {
   BreadcrumbSeparator,
 } from '../../../components/ui/breadcrumb'
 import { Button } from '../../../components/ui/button'
+import { Checkbox } from '../../../components/ui/checkbox'
 import {
   Card,
   CardContent,
@@ -31,6 +32,11 @@ import {
   CardTitle,
 } from '../../../components/ui/card'
 import { Input } from '../../../components/ui/input'
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '../../../components/ui/popover'
 import { Switch } from '../../../components/ui/switch'
 
 import { useGetAccounts } from '../../../hooks/accounts'
@@ -75,47 +81,62 @@ const actions: Array<{
   {
     value: 'kick-claim',
     label: 'Kick party + claim',
-    hint: 'Kicks everyone from the party of this account and claims the rewards.',
+    hint: 'Kicks everyone from the party of each chosen account and claims the rewards.',
   },
   {
     value: 'kick',
     label: 'Kick party',
-    hint: 'Kicks everyone from the party of this account.',
+    hint: 'Kicks everyone from the party of each chosen account.',
   },
   {
     value: 'claim',
     label: 'Claim rewards',
-    hint: 'Claims the mission rewards of this account.',
+    hint: 'Claims the mission rewards of the chosen accounts.',
   },
   {
     value: 'leave',
     label: 'Leave party',
-    hint: 'This account leaves its party.',
+    hint: 'The chosen accounts leave their party.',
   },
   {
     value: 'leave-claim',
     label: 'Leave party + claim',
-    hint: 'This account leaves its party and claims the rewards.',
+    hint: 'The chosen accounts leave their party and claim the rewards.',
   },
   {
     value: 'invite',
     label: 'Invite player',
-    hint: 'This account invites the chosen player to its party.',
+    hint: 'The chosen accounts invite this player to their party.',
   },
   {
     value: 'status',
     label: 'Set custom status',
-    hint: 'Shows this text as the custom status of the account.',
+    hint: 'Shows this text as the custom status of the chosen accounts.',
   },
   {
     value: 'status-off',
     label: 'Stop custom status',
-    hint: 'Stops the custom status of this account.',
+    hint: 'Stops the custom status of the chosen accounts.',
+  },
+  {
+    value: 'status-toggle',
+    label: 'Custom status on/off',
+    hint: 'One key: turns the custom status on with this text, or off if it is already on.',
+  },
+  {
+    value: 'auto-kick-toggle',
+    label: 'Auto-kick on/off',
+    hint: 'Turns Auto-kick on or off for these accounts (they must be added in Automation).',
+  },
+  {
+    value: 'taxi-toggle',
+    label: 'Taxi on/off',
+    hint: 'Turns the Taxi Service on or off for these accounts. Their taxi settings are kept.',
   },
   {
     value: 'launch',
     label: 'Launch game',
-    hint: 'Launches Fortnite with this account.',
+    hint: 'Launches Fortnite with the first chosen account.',
   },
 ]
 
@@ -241,12 +262,21 @@ function KeyboardBindingsPage() {
 
   const save = async (
     bindings: Array<KeyboardBinding>,
-    notify = state?.notify ?? true,
+    settings: Partial<{ notify: boolean; sound: boolean }> = {},
   ) => {
-    setState((prev) => (prev ? { ...prev, bindings, notify } : prev))
+    const notify = settings.notify ?? state?.notify ?? true
+    const sound = settings.sound ?? state?.sound ?? true
+
+    setState((prev) => (prev ? { ...prev, bindings, notify, sound } : prev))
 
     try {
-      setState(await window.electronAPI.keyboardBindingsSave({ notify, bindings }))
+      setState(
+        await window.electronAPI.keyboardBindingsSave({
+          notify,
+          sound,
+          bindings,
+        }),
+      )
     } catch {
       toast('Could not save the keyboard bindings')
     }
@@ -270,7 +300,7 @@ function KeyboardBindingsPage() {
       accelerator: '',
       enabled: true,
       action: 'kick-claim',
-      accountId: accountsArray[0]?.accountId ?? '',
+      accountIds: accountsArray[0] ? [accountsArray[0].accountId] : [],
     }
 
     save([...state.bindings, binding])
@@ -347,13 +377,24 @@ function KeyboardBindingsPage() {
               everywhere, also while you are in game with Aerial in the
               background.
             </CardDescription>
-            <label className="flex gap-2 items-center pt-2 text-sm">
-              <Switch
-                checked={state.notify}
-                onCheckedChange={(notify) => save(state.bindings, notify)}
-              />
-              Show a Windows notification when a shortcut runs
-            </label>
+            <div className="flex flex-wrap gap-x-6 gap-y-2 pt-2 text-sm">
+              <label className="flex gap-2 items-center">
+                <Switch
+                  checked={state.sound}
+                  onCheckedChange={(sound) => save(state.bindings, { sound })}
+                />
+                Play a sound (heard in game)
+              </label>
+              <label className="flex gap-2 items-center">
+                <Switch
+                  checked={state.notify}
+                  onCheckedChange={(notify) =>
+                    save(state.bindings, { notify })
+                  }
+                />
+                Windows notification
+              </label>
+            </div>
           </CardHeader>
 
           <CardContent className="pt-6 space-y-3">
@@ -448,7 +489,9 @@ function BindingRow({
   }, [isRecording])
 
   const findPlayer = async () => {
-    const account = accounts.find((item) => item.value === binding.accountId)
+    const account = accounts.find(
+      (item) => item.value === binding.accountIds[0],
+    )
     const query = playerDraft.trim()
 
     if (!query || !account) return
@@ -549,24 +592,12 @@ function BindingRow({
           ))}
         </select>
 
-        <select
-          className="bg-background border border-input flex-1 h-9 min-w-40 px-2 rounded-md text-sm"
-          value={binding.accountId}
-          onChange={(event) => onUpdate({ accountId: event.target.value })}
-          title="Account that runs the action"
-        >
-          {!accounts.some((item) => item.value === binding.accountId) && (
-            <option value={binding.accountId}>(choose an account)</option>
-          )}
-          {accounts.map((item) => (
-            <option
-              key={item.value}
-              value={item.value}
-            >
-              {item.label}
-            </option>
-          ))}
-        </select>
+        <AccountsPicker
+          accounts={accounts}
+          value={binding.accountIds}
+          single={binding.action === 'launch'}
+          onChange={(accountIds) => onUpdate({ accountIds })}
+        />
 
       </div>
 
@@ -605,7 +636,8 @@ function BindingRow({
         </form>
       )}
 
-      {binding.action === 'status' && (
+      {(binding.action === 'status' ||
+        binding.action === 'status-toggle') && (
         <Input
           className="h-9"
           value={statusDraft}
@@ -635,5 +667,101 @@ function BindingRow({
         )}
       </div>
     </div>
+  )
+}
+
+function AccountsPicker({
+  accounts,
+  onChange,
+  single,
+  value,
+}: {
+  accounts: Array<{ value: string; label: string }>
+  onChange: (value: Array<string>) => void
+  single: boolean
+  value: Array<string>
+}) {
+  const chosen = accounts.filter((item) => value.includes(item.value))
+  const label =
+    chosen.length === 0
+      ? '(choose accounts)'
+      : chosen.length === accounts.length && accounts.length > 1
+        ? `All accounts (${accounts.length})`
+        : chosen.length > 2
+          ? `${chosen[0].label} +${chosen.length - 1}`
+          : chosen.map((item) => item.label).join(', ')
+
+  const toggle = (accountId: string) => {
+    if (single) {
+      onChange([accountId])
+      return
+    }
+
+    onChange(
+      value.includes(accountId)
+        ? value.filter((id) => id !== accountId)
+        : [...value, accountId],
+    )
+  }
+
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          className={cn(
+            'bg-background border border-input flex flex-1 gap-1 h-9 items-center justify-between min-w-40 px-2 rounded-md text-left text-sm',
+            chosen.length === 0 && 'text-muted-foreground',
+          )}
+          title="Accounts that run the action"
+        >
+          <span className="truncate">{label}</span>
+          <ChevronDown className="opacity-60 shrink-0 size-4" />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent
+        align="start"
+        className="max-h-80 overflow-y-auto p-1 w-64"
+      >
+        {!single && accounts.length > 1 && (
+          <div className="flex gap-1 pb-1">
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              className="flex-1 h-7 text-xs"
+              onClick={() => onChange(accounts.map((item) => item.value))}
+            >
+              All
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              className="flex-1 h-7 text-xs"
+              onClick={() => onChange([])}
+            >
+              None
+            </Button>
+          </div>
+        )}
+        {accounts.map((item) => (
+          <label
+            key={item.value}
+            className="cursor-pointer flex gap-2 hover:bg-muted/50 items-center px-2 py-1.5 rounded text-sm"
+          >
+            <Checkbox
+              checked={
+                single
+                  ? value[0] === item.value
+                  : value.includes(item.value)
+              }
+              onCheckedChange={() => toggle(item.value)}
+            />
+            <span className="truncate">{item.label}</span>
+          </label>
+        ))}
+      </PopoverContent>
+    </Popover>
   )
 }

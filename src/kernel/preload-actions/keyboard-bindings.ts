@@ -1,4 +1,5 @@
 import type {
+  KeyboardBindingFiredData,
   KeyboardBindingsConfig,
   KeyboardBindingsState,
 } from '../core/keyboard-bindings'
@@ -26,11 +27,11 @@ export function keyboardBindingsTest(id: string): Promise<KeyboardBindingsState>
 }
 
 export function onKeyboardBindingFired(
-  callback: (data: { id: string; ok: boolean; message: string }) => Promise<void>,
+  callback: (data: KeyboardBindingFiredData) => Promise<void>,
 ) {
   const customCallback = (
     _: IpcRendererEvent,
-    data: { id: string; ok: boolean; message: string },
+    data: KeyboardBindingFiredData,
   ) => {
     callback(data).catch(() => {})
   }

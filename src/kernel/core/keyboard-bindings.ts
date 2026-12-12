@@ -5,9 +5,13 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import crypto from 'node:crypto'
 
+import { ElectronAPIEventKeys } from '../../config/constants/main-process'
+
 import { AccountsManager } from '../startup/accounts'
+import { Automation } from '../startup/automation'
 import { CustomStatus } from '../startup/custom-status'
 import { DataDirectory } from '../startup/data-directory'
+import { TaxiService } from '../startup/taxi-service'
 import { ClaimRewards } from './claim-rewards'
 import { MainWindow } from '../startup/windows/main'
 import { FortniteLauncher } from './launcher'
@@ -22,6 +26,9 @@ export type KeyboardBindingActionType =
   | 'invite'
   | 'status'
   | 'status-off'
+  | 'status-toggle'
+  | 'auto-kick-toggle'
+  | 'taxi-toggle'
   | 'launch'
 
 export type KeyboardBinding = {
@@ -32,7 +39,10 @@ export type KeyboardBinding = {
   accelerator: string
   enabled: boolean
   action: KeyboardBindingActionType
-  accountId: string
+  /**
+   * Accounts that run the action (launch uses only the first one)
+   */
+  accountIds: Array<string>
   /**
    * invite: the player to invite
    */
@@ -44,9 +54,28 @@ export type KeyboardBinding = {
   statusText?: string
 }
 
+type TaxiActions = {
+  high: boolean
+  denyFriendsRequests: boolean
+  activeStatus: string
+  busyStatus: string
+}
+
 export type KeyboardBindingsConfig = {
   notify: boolean
+  sound: boolean
   bindings: Array<KeyboardBinding>
+}
+
+export type KeyboardBindingFiredData = {
+  id: string
+  ok: boolean
+  message: string
+  sound: boolean
+  /**
+   * auto-kick-toggle: new kick value per account, for the Automation page
+   */
+  autoKick?: Record<string, boolean>
 }
 
 export type KeyboardBindingsState = KeyboardBindingsConfig & {
@@ -66,6 +95,9 @@ const actionLabels: Record<KeyboardBindingActionType, string> = {
   invite: 'Invite player',
   status: 'Set custom status',
   'status-off': 'Stop custom status',
+  'status-toggle': 'Custom status on/off',
+  'auto-kick-toggle': 'Auto-kick on/off',
+  'taxi-toggle': 'Taxi on/off',
   launch: 'Launch game',
 }
 
@@ -100,7 +132,13 @@ function sanitizeBinding(value: unknown): KeyboardBinding | null {
       typeof item.accelerator === 'string' ? item.accelerator.trim() : '',
     enabled: item.enabled !== false,
     action,
-    accountId: typeof item.accountId === 'string' ? item.accountId : '',
+    accountIds: Array.isArray(item.accountIds)
+      ? item.accountIds.filter(
+          (id): id is string => typeof id === 'string' && id !== '',
+        )
+      : typeof (item as { accountId?: unknown }).accountId === 'string'
+        ? [(item as { accountId: string }).accountId]
+        : [],
     targetId: typeof item.targetId === 'string' ? item.targetId : undefined,
     targetName:
       typeof item.targetName === 'string' ? item.targetName : undefined,
@@ -114,8 +152,14 @@ function sanitizeBinding(value: unknown): KeyboardBinding | null {
 export class KeyboardBindings {
   private static _config: KeyboardBindingsConfig = {
     notify: true,
+    sound: true,
     bindings: [],
   }
+  /**
+   * Taxi settings of the accounts a shortcut turned off, put back when the
+   * same shortcut turns them on again
+   */
+  private static _savedTaxi: Record<string, TaxiActions> = {}
   private static _loaded = false
   private static _registered = new Set<string>()
   private static _errors: Record<string, string> = {}
@@ -133,8 +177,13 @@ export class KeyboardBindings {
       if (existsSync(fileName())) {
         const raw = JSON.parse(readFileSync(fileName(), 'utf-8'))
 
+        KeyboardBindings._savedTaxi =
+          raw?.savedTaxi && typeof raw.savedTaxi === 'object'
+            ? raw.savedTaxi
+            : {}
         KeyboardBindings._config = {
           notify: raw?.notify !== false,
+          sound: raw?.sound !== false,
           bindings: Array.isArray(raw?.bindings)
             ? raw.bindings
                 .map(sanitizeBinding)
@@ -164,6 +213,7 @@ export class KeyboardBindings {
 
     KeyboardBindings._config = {
       notify: config?.notify !== false,
+      sound: config?.sound !== false,
       bindings: Array.isArray(config?.bindings)
         ? config.bindings
             .map(sanitizeBinding)
@@ -171,19 +221,29 @@ export class KeyboardBindings {
         : [],
     }
 
+    KeyboardBindings.writeFile()
+    KeyboardBindings.registerAll()
+
+    return KeyboardBindings.getState()
+  }
+
+  private static writeFile() {
     try {
       writeFileSync(
         fileName(),
-        JSON.stringify(KeyboardBindings._config, null, 2),
+        JSON.stringify(
+          {
+            ...KeyboardBindings._config,
+            savedTaxi: KeyboardBindings._savedTaxi,
+          },
+          null,
+          2,
+        ),
         'utf-8',
       )
     } catch {
       //
     }
-
-    KeyboardBindings.registerAll()
-
-    return KeyboardBindings.getState()
   }
 
   /**
@@ -256,10 +316,12 @@ export class KeyboardBindings {
       return
     }
 
-    const account = AccountsManager.getAccountById(binding.accountId)
     const label = actionLabels[binding.action]
+    const accounts = binding.accountIds
+      .map((accountId) => AccountsManager.getAccountById(accountId))
+      .filter((account): account is AccountData => Boolean(account))
 
-    if (!account) {
+    if (accounts.length === 0) {
       KeyboardBindings.report(binding, false, `${label}: account not found`)
 
       return
@@ -268,9 +330,9 @@ export class KeyboardBindings {
     KeyboardBindings._running.add(id)
 
     try {
-      const message = await KeyboardBindings.run(binding, account)
+      const result = await KeyboardBindings.run(binding, accounts)
 
-      KeyboardBindings.report(binding, true, message)
+      KeyboardBindings.report(binding, true, result.message, result.extra)
     } catch (error) {
       KeyboardBindings.report(
         binding,
@@ -284,76 +346,212 @@ export class KeyboardBindings {
 
   private static async run(
     binding: KeyboardBinding,
-    account: AccountData,
-  ): Promise<string> {
-    const accounts = [...AccountsManager.getAccounts().values()]
-    const name = account.customDisplayName || account.displayName
+    selected: Array<AccountData>,
+  ): Promise<{
+    message: string
+    extra?: Partial<KeyboardBindingFiredData>
+  }> {
+    const allAccounts = [...AccountsManager.getAccounts().values()]
     const label = actionLabels[binding.action]
+    const nameOf = (account: AccountData) =>
+      account.customDisplayName || account.displayName
+    const names =
+      selected.length > 2
+        ? `${nameOf(selected[0])} +${selected.length - 1}`
+        : selected.map(nameOf).join(', ')
+    const done = (text = label) => ({ message: `${text} (${names})` })
 
     switch (binding.action) {
       case 'kick-claim':
       case 'kick':
-        await Party.kickPartyMembers(
-          account,
-          accounts,
-          binding.action === 'kick-claim',
-          { force: true, useGlobalNotification: true },
-        )
-        break
+        for (const account of selected) {
+          await Party.kickPartyMembers(
+            account,
+            allAccounts,
+            binding.action === 'kick-claim',
+            { force: true, useGlobalNotification: true },
+          )
+        }
+
+        return done()
 
       case 'claim':
-        await ClaimRewards.start([account], true)
-        break
+        await ClaimRewards.start(selected, true)
+
+        return done()
 
       case 'leave':
       case 'leave-claim':
         await Party.leaveParty(
-          [account],
-          accounts,
+          selected,
+          allAccounts,
           binding.action === 'leave-claim',
         )
-        break
+
+        return done()
 
       case 'invite':
         if (!binding.targetId) {
           throw new Error('no player chosen')
         }
 
-        await Party.invite(account, [binding.targetId])
-
-        return `${label}: ${binding.targetName ?? binding.targetId} (from ${name})`
-
-      case 'status': {
-        const snapshot = await CustomStatus.ensureLoaded()
-        const text = binding.statusText ?? ''
-
-        if (snapshot.accounts[account.accountId]) {
-          await CustomStatus.updateConfig(account.accountId, {
-            statusText: text,
-          })
-        } else {
-          await CustomStatus.addAccount(account.accountId, text)
+        for (const account of selected) {
+          await Party.invite(account, [binding.targetId])
         }
 
-        return `${label}: "${text}" (${name})`
-      }
+        return done(`${label}: ${binding.targetName ?? binding.targetId}`)
+
+      case 'status':
+        await KeyboardBindings.setStatus(selected, binding.statusText ?? '')
+
+        return done(`${label}: "${binding.statusText ?? ''}"`)
 
       case 'status-off':
-        await CustomStatus.removeAccount(account.accountId)
-        break
+        for (const account of selected) {
+          await CustomStatus.removeAccount(account.accountId)
+        }
+
+        return done()
+
+      case 'status-toggle': {
+        const snapshot = await CustomStatus.ensureLoaded()
+        const turnOff = Boolean(snapshot.accounts[selected[0].accountId])
+
+        if (turnOff) {
+          for (const account of selected) {
+            await CustomStatus.removeAccount(account.accountId)
+          }
+
+          return done('Custom status OFF')
+        }
+
+        await KeyboardBindings.setStatus(selected, binding.statusText ?? '')
+
+        return done(`Custom status ON: "${binding.statusText ?? ''}"`)
+      }
+
+      case 'auto-kick-toggle': {
+        const inAutomation = selected.filter((account) =>
+          Automation.getAccountById(account.accountId),
+        )
+
+        if (inAutomation.length === 0) {
+          throw new Error('add the account in Automation first')
+        }
+
+        const value = !Automation.getAccountById(inAutomation[0].accountId)
+          ?.actions.kick
+        const autoKick: Record<string, boolean> = {}
+
+        for (const account of inAutomation) {
+          await Automation.updateAction(account.accountId, {
+            type: 'kick',
+            value,
+          })
+          autoKick[account.accountId] = value
+        }
+
+        const missing = selected.length - inAutomation.length
+
+        return {
+          message: `Auto-kick ${value ? 'ON' : 'OFF'} (${names})${
+            missing > 0 ? `, ${missing} not in Automation` : ''
+          }`,
+          extra: { autoKick },
+        }
+      }
+
+      case 'taxi-toggle': {
+        const turnOff = Boolean(
+          TaxiService.getAccountById(selected[0].accountId),
+        )
+
+        if (turnOff) {
+          for (const account of selected) {
+            const current = TaxiService.getAccountById(account.accountId)
+
+            if (current) {
+              KeyboardBindings._savedTaxi[account.accountId] = {
+                ...current.actions,
+              }
+              await TaxiService.removeAccount(account.accountId)
+            }
+          }
+
+          KeyboardBindings.writeFile()
+
+          return done('Taxi OFF')
+        }
+
+        for (const account of selected) {
+          if (TaxiService.getAccountById(account.accountId)) {
+            continue
+          }
+
+          await TaxiService.addAccount(account.accountId)
+
+          const saved = KeyboardBindings._savedTaxi[account.accountId]
+
+          if (saved) {
+            for (const type of Object.keys(saved) as Array<
+              keyof TaxiActions
+            >) {
+              await TaxiService.updateAction(account.accountId, {
+                type,
+                value: saved[type],
+              })
+            }
+          }
+
+          const current = TaxiService.getAccountById(account.accountId)
+
+          // Show it on the Taxi Service page
+          MainWindow.instance?.webContents.send(
+            ElectronAPIEventKeys.TaxiServiceServiceResponseData,
+            {
+              [account.accountId]: {
+                accountId: account.accountId,
+                actions: current?.actions ?? saved,
+              },
+            },
+            false,
+          )
+        }
+
+        return done('Taxi ON')
+      }
 
       case 'launch':
-        await FortniteLauncher.start(account)
-        break
+        await FortniteLauncher.start(selected[0])
+
+        return { message: `${label} (${nameOf(selected[0])})` }
     }
 
-    return `${label} (${name})`
+    return done()
+  }
+
+  private static async setStatus(
+    accounts: Array<AccountData>,
+    text: string,
+  ) {
+    const snapshot = await CustomStatus.ensureLoaded()
+
+    for (const account of accounts) {
+      if (snapshot.accounts[account.accountId]) {
+        await CustomStatus.updateConfig(account.accountId, {
+          statusText: text,
+        })
+      } else {
+        await CustomStatus.addAccount(account.accountId, text)
+      }
+    }
   }
 
   private static report(
     binding: KeyboardBinding,
     ok: boolean,
     message: string,
+    extra?: Partial<KeyboardBindingFiredData>,
   ) {
     KeyboardBindings._lastFired = {
       id: binding.id,
@@ -363,11 +561,15 @@ export class KeyboardBindings {
     }
 
     try {
-      MainWindow.instance?.webContents.send('keyboard-bindings:fired', {
+      const data: KeyboardBindingFiredData = {
+        ...extra,
         id: binding.id,
         ok,
         message,
-      })
+        sound: KeyboardBindings._config.sound,
+      }
+
+      MainWindow.instance?.webContents.send('keyboard-bindings:fired', data)
     } catch {
       //
     }
