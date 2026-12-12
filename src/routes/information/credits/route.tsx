@@ -133,15 +133,31 @@ const history: Record<'Ciensprog' | 'kuda' | 'Vz', Array<HistoryGroup>> = {
     {
       version: 'v1.14.3 (December 2026)',
       items: [
-        ['Dec 11', 'Party page back to the 1.13 layout with the Claim Rewards card'],
+        [
+          'Dec 11',
+          'Party page back to the 1.13 layout with the Claim Rewards card',
+        ],
+        ['Dec 12', 'Auto-kick checked and fixed on real missions'],
+        ['Dec 12', 'STW Shop top bar with Buy all and a cart'],
         [
           'Dec 12',
-          'STW Shop top bar with Buy all; Friends Management accept/decline all, Friends since and Find player',
+          'Friends Management: accept/decline all, Friends since, Find player, remove all, friend info panel, outgoing requests and blocklist',
         ],
         ['Dec 12', 'Launching Fortnite installed with the new Epic Games Launcher'],
+        ['Dec 12', 'Explorer Profiles'],
         [
           'Dec 12',
-          'Explorer Profiles; check device auths and remove accounts from Settings',
+          'Settings: remove accounts and check if their device auths still work',
+        ],
+        ['Dec 12', 'Home: Customize as a gear button'],
+        ['Dec 12', 'Credits with change history'],
+        [
+          'Dec 12',
+          'V-Bucks Grind: V-Bucks left today per account, grid view, Copy image, Hide names, Founders only',
+        ],
+        [
+          'Dec 12',
+          'Keyboard Binding: global shortcuts for kick, claim, invite, custom status, taxi and auto-kick, with sound',
         ],
         ['Dec 12', 'Fixes for the Alerts Overview crash and the sidebar badges'],
       ],
