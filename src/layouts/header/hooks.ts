@@ -35,7 +35,13 @@ export function useHandlers() {
       window.electronAPI.onNotificationLauncher(async (data) => {
         toast(
           t(
-            `launch-game.notifications.${data.status ? 'success' : 'error'}`,
+            `launch-game.notifications.${
+              data.status
+                ? 'success'
+                : data.reason === 'not-found'
+                  ? 'not-found'
+                  : 'error'
+            }`,
             {
               name: parseCustomDisplayName(data.account),
             }

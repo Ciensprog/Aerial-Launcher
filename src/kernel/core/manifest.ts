@@ -3,6 +3,11 @@ import path from 'node:path'
 
 import { SettingsManager } from '../startup/settings'
 
+import {
+  findInstalledFortniteVersion,
+  versionChangelist,
+} from '../../lib/epic/fortnite-install'
+
 type ManifestData = {
   AppVersionString: string
   DisplayName: string
@@ -127,8 +132,52 @@ function fromLauncherInstalled(): ManifestData | null {
 }
 
 export class Manifest {
+  private static _newLauncherVersion: {
+    value: string | null
+    readAt: number
+  } | null = null
+
   static getData(): ManifestData | null {
-    return fromManifestsDirectory() ?? fromLauncherInstalled()
+    const classic = fromManifestsDirectory() ?? fromLauncherInstalled()
+
+    /**
+     * The new Epic launcher (EGL v2) keeps its own install list. Only used
+     * when it has a newer build than the classic files (which can be left
+     * behind, stale, after migrating), and only for an install that really
+     * exists. Cached for a minute: this runs on every Epic request.
+     */
+    const now = Date.now()
+
+    if (
+      !Manifest._newLauncherVersion ||
+      now - Manifest._newLauncherVersion.readAt > 60_000
+    ) {
+      let value: string | null
+
+      try {
+        value = findInstalledFortniteVersion()
+      } catch {
+        value = null
+      }
+
+      Manifest._newLauncherVersion = { value, readAt: now }
+    }
+
+    const installed = Manifest._newLauncherVersion.value
+
+    if (
+      installed &&
+      versionChangelist(installed) >
+        versionChangelist(classic?.AppVersionString)
+    ) {
+      return toManifestData({
+        appVersionString: installed,
+        displayName: 'fortnite',
+        launchCommand: classic?.LaunchCommand,
+      })
+    }
+
+    return classic
   }
 
   static async getUserAgent() {

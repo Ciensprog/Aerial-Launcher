@@ -17,14 +17,17 @@ import {
   getExchangeCodeUsingAccessToken,
 } from '../../services/endpoints/oauth'
 
+import { resolveFortniteBinaries } from '../../lib/epic/fortnite-install'
+
 export class FortniteLauncher {
   static async start(account: AccountData) {
-    const sendError = () => {
+    const sendError = (reason?: 'not-found') => {
       MainWindow.instance.webContents.send(
         ElectronAPIEventKeys.LauncherNotification,
         {
           account,
           status: false,
+          reason,
         }
       )
     }
@@ -39,6 +42,27 @@ export class FortniteLauncher {
       // }
 
       const { settings } = await DataDirectory.getSettingsFile()
+
+      // The path from Settings is used as-is when FortniteLauncher.exe is
+      // there. Otherwise (e.g. the new Epic launcher moved the game to
+      // %USERPROFILE%\Epic Games) look for the real install.
+      const install = resolveFortniteBinaries(settings.path)
+
+      if (!install) {
+        console.error(
+          `[FortniteLauncher] FortniteLauncher.exe not found (Settings path: ${settings.path})`,
+        )
+        sendError('not-found')
+
+        return
+      }
+
+      if (install.source !== 'settings') {
+        console.log(
+          `[FortniteLauncher] Settings path has no FortniteLauncher.exe (${settings.path}); using ${install.binariesDir} (${install.source})`,
+        )
+      }
+
       const accessToken = await Authentication.verifyAccessToken(account)
 
       if (!accessToken) {
@@ -124,7 +148,7 @@ export class FortniteLauncher {
       childProcess.exec(
         command,
         {
-          cwd: settings.path,
+          cwd: install.binariesDir,
         },
         (error) => {
           if (error) {

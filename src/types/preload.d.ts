@@ -39,7 +39,9 @@ export type CommonNotificationCallbackResponseParam<
 } & Extra
 
 export type LauncherNotificationCallbackResponseParam =
-  CommonNotificationCallbackResponseParam
+  CommonNotificationCallbackResponseParam & {
+    reason?: 'not-found'
+  }
 
 export type EpicGamesSettingsNotificationCallbackResponseParam =
   CommonNotificationCallbackResponseParam & {
