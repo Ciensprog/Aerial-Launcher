@@ -31,7 +31,7 @@ export const useAlertsOverviewPaginationStore =
         if (entries.length > 0) {
           set((state) => {
             entries.forEach(([zoneId, zone]) => {
-              state.data[zoneId].page = zone.page ?? 1
+              state.data[zoneId] = { page: zone.page ?? 1 }
             })
           })
         }
