@@ -103,6 +103,13 @@ import {
   type LlamaOpenSettings,
 } from './core/stw-shop'
 
+ipcMain.handle(
+  'friends:incoming:respond',
+  async (_event, account: AccountData, action: 'accept' | 'decline') => {
+    return FriendsManagement.respondToIncoming(account, action)
+  },
+)
+
 ipcMain.handle('stw-shop:get-data', async (_event, accountId?: string) => {
   return StwShop.getData(accountId)
 })

@@ -14,7 +14,11 @@ import { ElectronAPIEventKeys } from '../../config/constants/main-process'
 import { MainWindow } from '../startup/windows/main'
 import { Authentication } from './authentication'
 
-import { getFriendsSummary } from '../../services/endpoints/friends'
+import {
+  addFriend,
+  getFriendsSummary,
+  removeFriend,
+} from '../../services/endpoints/friends'
 import { queryAccountsByIds } from '../../services/endpoints/lookup'
 
 import { getRawDateWithTZ } from '../../lib/dates'
@@ -115,6 +119,89 @@ export class FriendsManagement {
       account.accountId,
       null
     )
+  }
+
+  /**
+   * Accept or decline every incoming friend request of an account.
+   *
+   * The list is read again from Epic first and only accounts that are still
+   * incoming requests are touched, so "decline" (DELETE /friends/{id}) can
+   * never remove someone who is already a friend.
+   */
+  static async respondToIncoming(
+    account: AccountData,
+    action: 'accept' | 'decline'
+  ): Promise<{
+    total: number
+    succeeded: number
+    failed: number
+    error: string | null
+  }> {
+    const accessToken = await Authentication.verifyAccessToken(account)
+
+    if (!accessToken) {
+      return {
+        total: 0,
+        succeeded: 0,
+        failed: 0,
+        error: 'Could not log in to this account.',
+      }
+    }
+
+    const summary = await getFriendsSummary({
+      accessToken,
+      accountId: account.accountId,
+    })
+    const incomingIds = (summary.data.incoming ?? []).map(
+      (request) => request.accountId
+    )
+
+    let succeeded = 0
+    let failed = 0
+    let lastError: string | null = null
+
+    // A few at a time: Epic rate-limits the friends service
+    for (const chunk of split(incomingIds, 5)) {
+      const results = await Promise.allSettled(
+        chunk.map((friendId) =>
+          action === 'accept'
+            ? addFriend({
+                accessToken,
+                accountId: account.accountId,
+                friendId,
+              })
+            : removeFriend({
+                accessToken,
+                accountId: account.accountId,
+                friendId,
+              })
+        )
+      )
+
+      results.forEach((result) => {
+        if (result.status === 'fulfilled') {
+          succeeded += 1
+        } else {
+          failed += 1
+          lastError =
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            (result.reason as any)?.response?.data?.errorMessage ??
+            (result.reason as Error)?.message ??
+            'Unknown error'
+        }
+      })
+    }
+
+    console.log(
+      `[Friends] ${account.displayName}: ${action} incoming -> ${succeeded} ok, ${failed} failed (of ${incomingIds.length})`
+    )
+
+    return {
+      total: incomingIds.length,
+      succeeded,
+      failed,
+      error: lastError,
+    }
   }
 
   static async blockFriends(

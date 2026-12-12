@@ -17,6 +17,18 @@ export function requestFriendsSummary(account: AccountData) {
   ipcRenderer.send(ElectronAPIEventKeys.GetFriendsSummary, account)
 }
 
+export function respondToIncomingFriends(
+  account: AccountData,
+  action: 'accept' | 'decline'
+): Promise<{
+  total: number
+  succeeded: number
+  failed: number
+  error: string | null
+}> {
+  return ipcRenderer.invoke('friends:incoming:respond', account, action)
+}
+
 export function requestBlockFriends(
   account: AccountData,
   friends: Array<EpicFriend | FriendIncoming | FriendOutgoing>,
