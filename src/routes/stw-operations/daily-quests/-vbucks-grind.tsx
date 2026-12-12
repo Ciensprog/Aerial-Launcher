@@ -93,6 +93,19 @@ function questTotal(templateId: string) {
   return (dailyQuestsTotal as Record<string, number>)[key] ?? null
 }
 
+/**
+ * Keeps the first and last letter: ImNotWak -> I***k
+ */
+function maskName(name: string) {
+  const letters = [...name.trim()]
+
+  if (letters.length <= 2) {
+    return `${letters[0] ?? ''}***`
+  }
+
+  return `${letters[0]}***${letters[letters.length - 1]}`
+}
+
 function readList(key: string): Array<string> {
   try {
     const value = JSON.parse(localStorage.getItem(key) ?? '[]')
@@ -473,7 +486,7 @@ export function VBucksGrind() {
               variant={hideNames ? 'default' : 'secondary'}
               className="gap-1.5"
               onClick={toggleHideNames}
-              title="Show the account names as *** (for screenshots)"
+              title="Hide the account names except the first and last letter (for screenshots)"
             >
               <EyeOff className="size-4" />
               Hide names
@@ -616,7 +629,11 @@ export function VBucksGrind() {
                     <AccountRow
                       key={account.accountId}
                       compact={compact}
-                      name={hideNames ? '***' : parseCustomDisplayName(account)}
+                      name={
+                        hideNames
+                          ? maskName(parseCustomDisplayName(account))
+                          : parseCustomDisplayName(account)
+                      }
                       result={result}
                       alerts={alerts}
                       isChecking={isChecking}
@@ -638,7 +655,11 @@ export function VBucksGrind() {
               <AccountRow
                 key={account.accountId}
                 compact={compact}
-                name={hideNames ? '***' : parseCustomDisplayName(account)}
+                name={
+                  hideNames
+                    ? maskName(parseCustomDisplayName(account))
+                    : parseCustomDisplayName(account)
+                }
                 result={result}
                 alerts={alerts}
                 isChecking={isChecking}
