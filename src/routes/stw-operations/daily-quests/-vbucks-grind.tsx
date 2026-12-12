@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react'
+import type { SelectOption } from '../../../components/ui/third-party/extended/input-tags'
 import type { WorldInfoMission } from '../../../types/data/advanced-mode/world-info'
 import type {
   VBucksGrindAccount,
@@ -29,6 +30,9 @@ import {
   MissionsContainer,
   Modifiers,
 } from '../../-index/-components/-missions'
+
+import { AccountSelectors } from '../../../components/selectors/accounts'
+import { useAccountSelectorData } from '../../../components/selectors/accounts/hooks'
 
 import { useGetAccounts } from '../../../hooks/accounts'
 import { useWorldInfo } from '../../../hooks/advanced-mode/world-info'
@@ -80,6 +84,18 @@ function questTotal(templateId: string) {
   const key = templateId.replace(/^Quest:/i, '').toLowerCase()
 
   return (dailyQuestsTotal as Record<string, number>)[key] ?? null
+}
+
+function readList(key: string): Array<string> {
+  try {
+    const value = JSON.parse(localStorage.getItem(key) ?? '[]')
+
+    return Array.isArray(value)
+      ? value.filter((item) => typeof item === 'string')
+      : []
+  } catch {
+    return []
+  }
 }
 
 const vbucksIcon = assets('currency_mtxswap')
@@ -188,13 +204,60 @@ function SummaryLine({ summary }: { summary: GrindSummary }) {
 }
 
 export function VBucksGrind() {
-  const { accountsArray } = useGetAccounts()
+  const { accountsArray: allAccounts } = useGetAccounts()
+  const [selectedAccounts, setSelectedAccounts] = useState<Array<string>>(
+    () => readList('vbucks-grind:accounts'),
+  )
+  const [selectedTags, setSelectedTags] = useState<Array<string>>(() =>
+    readList('vbucks-grind:tags'),
+  )
+  const {
+    accounts: accountOptions,
+    isSelectedEmpty,
+    parsedSelectedAccounts,
+    parsedSelectedTags,
+    tags: tagOptions,
+    getAccounts,
+  } = useAccountSelectorData({ selectedAccounts, selectedTags })
+  const accountsArray = isSelectedEmpty ? [] : getAccounts()
+
+  const updateAccounts = (value: Array<string>) => {
+    setSelectedAccounts(value)
+    localStorage.setItem('vbucks-grind:accounts', JSON.stringify(value))
+  }
+  const updateTags = (value: Array<string>) => {
+    setSelectedTags(value)
+    localStorage.setItem('vbucks-grind:tags', JSON.stringify(value))
+  }
+  const onUpdateAccounts = (value: Array<SelectOption>) =>
+    updateAccounts(value.map((item) => item.value))
+  const onUpdateTags = (value: Array<SelectOption>) =>
+    updateTags(value.map((item) => item.value))
   const { data: worldInfo, isFetching } = useWorldInfo()
   const { results, setResults } = useGrindStore()
   const [checkingAll, setCheckingAll] = useState(false)
   const [compact, setCompact] = useState(
     () => localStorage.getItem('vbucks-grind:compact') === '1',
   )
+
+  const checkedFounders = allAccounts.filter(
+    (account) => results[account.accountId]?.founder,
+  )
+  const checkedNonFounders = accountsArray.filter(
+    (account) =>
+      results[account.accountId]?.available &&
+      !results[account.accountId]?.founder,
+  )
+
+  const handleFoundersOnly = () => {
+    const keep = accountsArray
+      .filter((account) => results[account.accountId]?.founder)
+      .map((account) => account.accountId)
+
+    updateAccounts(keep)
+    updateTags([])
+    toast(`${keep.length} founder accounts kept`)
+  }
 
   const toggleCompact = () => {
     setCompact((prev) => {
@@ -337,6 +400,17 @@ export function VBucksGrind() {
             <Rows3 className="size-4" />
             Compact
           </Button>
+          {checkedNonFounders.length > 0 && (
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={handleFoundersOnly}
+              title="Daily quests only give V-Bucks to founder accounts"
+            >
+              Founders only ({checkedFounders.length})
+            </Button>
+          )}
           <span className="flex gap-1.5 items-center text-muted-foreground text-xs">
             Today: {alerts.length} V-Bucks alerts ·
             <img
@@ -349,6 +423,28 @@ export function VBucksGrind() {
               <UpdateIcon className="animate-spin size-3.5" />
             )}
           </span>
+          <details
+            className="basis-full text-sm"
+            open={isSelectedEmpty}
+          >
+            <summary className="cursor-pointer select-none text-muted-foreground text-xs w-fit hover:text-foreground">
+              Accounts ({accountsArray.length}/{allAccounts.length})
+            </summary>
+            <div className="grid gap-3 mt-2">
+              <AccountSelectors
+                accounts={{
+                  options: accountOptions,
+                  value: parsedSelectedAccounts,
+                }}
+                tags={{
+                  options: tagOptions,
+                  value: parsedSelectedTags,
+                }}
+                onUpdateAccounts={onUpdateAccounts}
+                onUpdateTags={onUpdateTags}
+              />
+            </div>
+          </details>
           {overall && (
             <span className="basis-full flex gap-2 items-center">
               <span className="font-semibold text-xs">All accounts:</span>
@@ -358,6 +454,12 @@ export function VBucksGrind() {
         </div>
       </CardHeader>
       <CardContent className={cn('pt-6', compact ? 'space-y-1' : 'space-y-3')}>
+        {accountsArray.length === 0 && (
+          <p className="text-muted-foreground text-sm">
+            Choose above the accounts you want to follow, usually your founder
+            accounts: daily quests only give V-Bucks to founders.
+          </p>
+        )}
         {accountsArray.map((account) => {
           const result = results[account.accountId]
           const isChecking = checking.includes(account.accountId)
@@ -415,6 +517,14 @@ function AccountRow({
         >
           {name}
         </span>
+        {result?.available && !result.founder && (
+          <span
+            className="border px-1 rounded shrink-0 text-[9px] text-muted-foreground uppercase"
+            title="Not a founder: daily quests give X-Ray tickets"
+          >
+            No founder
+          </span>
+        )}
 
         {!result ? (
           <span className="flex-1 text-muted-foreground">Not checked</span>
@@ -507,6 +617,11 @@ function AccountRow({
     <div className="bg-muted/10 border rounded-lg">
       <div className="border-b flex flex-wrap gap-2 items-center px-3 py-2">
         <h4 className="font-semibold min-w-0 text-sm truncate">{name}</h4>
+        {result?.available && !result.founder && (
+          <span className="border px-1.5 rounded text-[10px] text-muted-foreground uppercase">
+            No founder
+          </span>
+        )}
         {summary &&
           (isDone ? (
             <span className="flex gap-1 items-center ml-1 text-green-500 text-xs">
