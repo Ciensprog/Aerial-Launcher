@@ -8,7 +8,13 @@ import type {
 
 import { CheckIcon, UpdateIcon } from '@radix-ui/react-icons'
 import { domToBlob } from 'modern-screenshot'
-import { Copy, LayoutGrid, SquareCheckBigIcon, SquareIcon } from 'lucide-react'
+import {
+  Copy,
+  EyeOff,
+  LayoutGrid,
+  SquareCheckBigIcon,
+  SquareIcon,
+} from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { create } from 'zustand'
@@ -289,6 +295,18 @@ export function VBucksGrind() {
     }
   }
 
+  const [hideNames, setHideNames] = useState(
+    () => localStorage.getItem('vbucks-grind:hide-names') === '1',
+  )
+
+  const toggleHideNames = () => {
+    setHideNames((prev) => {
+      localStorage.setItem('vbucks-grind:hide-names', prev ? '0' : '1')
+
+      return !prev
+    })
+  }
+
   const toggleCompact = () => {
     setCompact((prev) => {
       localStorage.setItem('vbucks-grind:compact', prev ? '0' : '1')
@@ -448,6 +466,19 @@ export function VBucksGrind() {
               Copy image
             </Button>
           )}
+          {accountsArray.length > 0 && (
+            <Button
+              type="button"
+              size="sm"
+              variant={hideNames ? 'default' : 'secondary'}
+              className="gap-1.5"
+              onClick={toggleHideNames}
+              title="Show the account names as *** (for screenshots)"
+            >
+              <EyeOff className="size-4" />
+              Hide names
+            </Button>
+          )}
           {checkedNonFounders.length > 0 && (
             <Button
               type="button"
@@ -585,7 +616,7 @@ export function VBucksGrind() {
                     <AccountRow
                       key={account.accountId}
                       compact={compact}
-                      name={parseCustomDisplayName(account)}
+                      name={hideNames ? '***' : parseCustomDisplayName(account)}
                       result={result}
                       alerts={alerts}
                       isChecking={isChecking}
@@ -607,7 +638,7 @@ export function VBucksGrind() {
               <AccountRow
                 key={account.accountId}
                 compact={compact}
-                name={parseCustomDisplayName(account)}
+                name={hideNames ? '***' : parseCustomDisplayName(account)}
                 result={result}
                 alerts={alerts}
                 isChecking={isChecking}
