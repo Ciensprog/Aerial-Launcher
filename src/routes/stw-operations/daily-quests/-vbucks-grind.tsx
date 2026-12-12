@@ -1,9 +1,11 @@
+import type { WorldInfoMission } from '../../../types/data/advanced-mode/world-info'
 import type {
   VBucksGrindAccount,
   VBucksGrindQuest,
 } from '../../../kernel/core/vbucks-grind'
 
 import { CheckIcon, UpdateIcon } from '@radix-ui/react-icons'
+import { SquareCheckBigIcon, SquareIcon } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { create } from 'zustand'
@@ -20,7 +22,12 @@ import {
   CardTitle,
 } from '../../../components/ui/card'
 
-import { worldNameByTheaterId } from '../../../config/constants/fortnite/world-info'
+
+import {
+  MissionItem,
+  MissionsContainer,
+  Modifiers,
+} from '../../-index/-components/-missions'
 
 import { useGetAccounts } from '../../../hooks/accounts'
 import { useWorldInfo } from '../../../hooks/advanced-mode/world-info'
@@ -31,11 +38,8 @@ import { cn, parseCustomDisplayName } from '../../../lib/utils'
 
 type VBucksAlert = {
   alertId: string
-  theaterId: string
-  zoneName: string
-  powerLevel: number
   quantity: number
-  color: string
+  mission: WorldInfoMission
 }
 
 /**
@@ -80,8 +84,109 @@ function questTotal(templateId: string) {
 const vbucksIcon = assets('currency_mtxswap')
 const xrayIcon = assets('currency_xrayllama')
 
+type GrindSummary = {
+  vbucksDone: number
+  vbucksLeft: number
+  xrayDone: number
+  xrayLeft: number
+}
+
+function summarize(
+  result: VBucksGrindAccount | undefined,
+  alerts: Array<VBucksAlert>,
+): GrindSummary | null {
+  if (!result?.available) {
+    return null
+  }
+
+  const claimed = new Set(result.claimedAlertIds)
+  const summary: GrindSummary = {
+    vbucksDone: 0,
+    vbucksLeft: 0,
+    xrayDone: 0,
+    xrayLeft: 0,
+  }
+
+  alerts.forEach((alert) => {
+    if (claimed.has(alert.alertId)) {
+      summary.vbucksDone += alert.quantity
+    } else {
+      summary.vbucksLeft += alert.quantity
+    }
+  })
+
+  result.quests.forEach((quest) => {
+    const reward = questMtx(quest.templateId)
+    const done = quest.state === 'claimed'
+
+    // Founders get V-Bucks from dailies, everyone else X-Ray Tickets
+    if (result.founder) {
+      summary[done ? 'vbucksDone' : 'vbucksLeft'] += reward
+    } else {
+      summary[done ? 'xrayDone' : 'xrayLeft'] += reward
+    }
+  })
+
+  return summary
+}
+
+function Amount({
+  icon,
+  value,
+  className,
+}: {
+  icon: string
+  value: number
+  className?: string
+}) {
+  return (
+    <span className={cn('flex gap-1 items-center', className)}>
+      <img
+        src={icon}
+        alt=""
+        className="size-4"
+      />
+      <span className="font-bold">{value.toLocaleString()}</span>
+    </span>
+  )
+}
+
+function SummaryLine({ summary }: { summary: GrindSummary }) {
+  return (
+    <span className="flex flex-wrap gap-x-3 gap-y-1 items-center text-xs">
+      <span className="flex gap-1.5 items-center text-green-500">
+        Done today:
+        <Amount
+          icon={vbucksIcon}
+          value={summary.vbucksDone}
+        />
+        {summary.xrayDone > 0 && (
+          <Amount
+            icon={xrayIcon}
+            value={summary.xrayDone}
+          />
+        )}
+      </span>
+      <span className="flex gap-1.5 items-center text-muted-foreground">
+        Left today:
+        <Amount
+          icon={vbucksIcon}
+          value={summary.vbucksLeft}
+          className="text-white"
+        />
+        {summary.xrayLeft > 0 && (
+          <Amount
+            icon={xrayIcon}
+            value={summary.xrayLeft}
+            className="text-white"
+          />
+        )}
+      </span>
+    </span>
+  )
+}
+
 export function VBucksGrind() {
-  const { t } = useTranslation(['stw-operations', 'zones'])
   const { accountsArray } = useGetAccounts()
   const { data: worldInfo, isFetching } = useWorldInfo()
   const { results, setResults } = useGrindStore()
@@ -91,36 +196,49 @@ export function VBucksGrind() {
   const alerts = useMemo(() => {
     const list: Array<VBucksAlert> = []
 
-    worldInfo.forEach((missions, theaterId) => {
+    worldInfo.forEach((missions) => {
       missions.forEach((mission) => {
         const alertId = mission.raw.alert?.missionAlertGuid
         const quantity = mission.ui.alert.rewards
           .filter((reward) => reward.itemId.includes('currency_mtxswap'))
           .reduce((total, reward) => total + reward.quantity, 0)
 
-        if (!alertId || quantity <= 0) {
-          return
+        if (alertId && quantity > 0) {
+          list.push({ alertId, quantity, mission })
         }
-
-        list.push({
-          alertId,
-          theaterId,
-          zoneName: worldNameByTheaterId[
-            theaterId as keyof typeof worldNameByTheaterId
-          ]
-            ? t(theaterId, { ns: 'zones' })
-            : t('ventures', { ns: 'zones' }),
-          powerLevel: mission.ui.powerLevel,
-          quantity,
-          color: mission.ui.mission.zone.color,
-        })
       })
     })
 
-    return list.sort((a, b) => a.powerLevel - b.powerLevel)
-  }, [worldInfo, t])
+    return list.sort(
+      (a, b) => a.mission.ui.powerLevel - b.mission.ui.powerLevel,
+    )
+  }, [worldInfo])
 
   const alertsTotal = alerts.reduce((total, item) => total + item.quantity, 0)
+  const overall = accountsArray.reduce<GrindSummary | null>(
+    (accumulator, account) => {
+      const summary = summarize(results[account.accountId], alerts)
+
+      if (!summary) {
+        return accumulator
+      }
+
+      const base = accumulator ?? {
+        vbucksDone: 0,
+        vbucksLeft: 0,
+        xrayDone: 0,
+        xrayLeft: 0,
+      }
+
+      return {
+        vbucksDone: base.vbucksDone + summary.vbucksDone,
+        vbucksLeft: base.vbucksLeft + summary.vbucksLeft,
+        xrayDone: base.xrayDone + summary.xrayDone,
+        xrayLeft: base.xrayLeft + summary.xrayLeft,
+      }
+    },
+    null,
+  )
 
   const runCheck = async (accountIds: Array<string>) => {
     setChecking((prev) => [...new Set([...prev, ...accountIds])])
@@ -208,6 +326,12 @@ export function VBucksGrind() {
               <UpdateIcon className="animate-spin size-3.5" />
             )}
           </span>
+          {overall && (
+            <span className="basis-full flex gap-2 items-center">
+              <span className="font-semibold text-xs">All accounts:</span>
+              <SummaryLine summary={overall} />
+            </span>
+          )}
         </div>
       </CardHeader>
       <CardContent className="pt-6 space-y-3">
@@ -245,62 +369,31 @@ function AccountRow({
   onCheck: () => void
 }) {
   const claimed = new Set(result?.claimedAlertIds ?? [])
-  const alertsLeft = alerts.filter((alert) => !claimed.has(alert.alertId))
-  const alertsLeftTotal = alertsLeft.reduce(
-    (total, alert) => total + alert.quantity,
-    0,
-  )
+  const alertsDone = alerts.filter((alert) => claimed.has(alert.alertId))
   const quests = result?.quests ?? []
-  const questsLeftTotal = quests
-    .filter((quest) => quest.state === 'active')
-    .reduce((total, quest) => total + questMtx(quest.templateId), 0)
-  const vbucksLeft =
-    alertsLeftTotal + (result?.founder ? questsLeftTotal : 0)
-  const xrayLeft = result && !result.founder ? questsLeftTotal : 0
-  const isDone = result?.available && vbucksLeft === 0 && xrayLeft === 0
+  const summary = summarize(result, alerts)
+  const isDone =
+    !!summary && summary.vbucksLeft === 0 && summary.xrayLeft === 0
 
   return (
     <div className="bg-muted/10 border rounded-lg">
       <div className="border-b flex flex-wrap gap-2 items-center px-3 py-2">
         <h4 className="font-semibold min-w-0 text-sm truncate">{name}</h4>
-        {result?.available && (
-          <span
-            className={cn(
-              'flex gap-1 items-center ml-1 text-xs',
-              isDone ? 'text-green-500' : 'text-muted-foreground',
-            )}
-          >
-            {isDone ? (
-              <>
-                <CheckIcon className="size-4" />
-                All done today
-              </>
-            ) : (
-              <>
-                Left today:
-                <img
-                  src={vbucksIcon}
-                  alt=""
-                  className="size-4"
-                />
-                <span className="font-bold text-white">
-                  {vbucksLeft.toLocaleString()}
-                </span>
-                {xrayLeft > 0 && (
-                  <>
-                    <span>+</span>
-                    <img
-                      src={xrayIcon}
-                      alt=""
-                      className="size-4"
-                    />
-                    <span className="font-bold text-white">{xrayLeft}</span>
-                  </>
-                )}
-              </>
-            )}
-          </span>
-        )}
+        {summary &&
+          (isDone ? (
+            <span className="flex gap-1 items-center ml-1 text-green-500 text-xs">
+              <CheckIcon className="size-4" />
+              All done today
+              <Amount
+                icon={vbucksIcon}
+                value={summary.vbucksDone}
+              />
+            </span>
+          ) : (
+            <span className="ml-1">
+              <SummaryLine summary={summary} />
+            </span>
+          ))}
         <span className="flex-1" />
         {result && (
           <span className="text-[11px] text-muted-foreground">
@@ -335,53 +428,60 @@ function AccountRow({
           <>
             <div>
               <p className="font-semibold mb-1.5 text-muted-foreground">
-                V-Bucks alerts ({alerts.length - alertsLeft.length}/
-                {alerts.length})
+                V-Bucks alerts ({alertsDone.length}/{alerts.length})
               </p>
               {alerts.length === 0 ? (
                 <p className="text-muted-foreground">
                   No V-Bucks alerts today.
                 </p>
               ) : (
-                <div className="flex flex-wrap gap-1.5">
+                <MissionsContainer>
                   {alerts.map((alert) => {
                     const done = claimed.has(alert.alertId)
 
                     return (
-                      <span
+                      <div
                         key={alert.alertId}
                         className={cn(
-                          'border flex gap-1 items-center px-1.5 py-0.5 rounded',
-                          done
-                            ? 'bg-green-500/10 border-green-500/40 text-green-500'
-                            : 'text-foreground',
+                          'flex gap-1 items-center rounded',
+                          done && 'bg-[rgb(52_211_117_/_10%)]',
                         )}
-                        title={`${alert.zoneName} · ⚡${alert.powerLevel}`}
+                        title={done ? 'Completed today' : 'Not done yet'}
                       >
-                        {done ? (
-                          <CheckIcon className="size-3.5" />
-                        ) : (
-                          <span
-                            className="inline-block rounded-full size-2"
-                            style={{ backgroundColor: alert.color }}
-                          />
-                        )}
-                        <span className="max-w-24 truncate">
-                          {alert.zoneName}
+                        <span
+                          className={cn(
+                            'flex items-center justify-center shrink-0 size-7',
+                            done
+                              ? 'text-[var(--zone-color-stonewood)]'
+                              : 'text-muted-foreground/40',
+                          )}
+                        >
+                          {done ? (
+                            <SquareCheckBigIcon size={14} />
+                          ) : (
+                            <SquareIcon size={14} />
+                          )}
                         </span>
-                        <span className="text-muted-foreground">
-                          ⚡{alert.powerLevel}
-                        </span>
-                        <img
-                          src={vbucksIcon}
-                          alt=""
-                          className="size-3.5"
-                        />
-                        {alert.quantity}
-                      </span>
+                        <div className="flex-1 min-w-0">
+                          <MissionItem
+                            data={alert.mission}
+                            hideCompletedCheck
+                            hideScreenshotButton
+                          >
+                            <img
+                              src={vbucksIcon}
+                              className="img-type"
+                            />
+                            {alert.quantity.toLocaleString()}
+                            <Modifiers
+                              data={alert.mission.ui.mission.modifiers}
+                            />
+                          </MissionItem>
+                        </div>
+                      </div>
                     )
                   })}
-                </div>
+                </MissionsContainer>
               )}
             </div>
 
