@@ -33,6 +33,106 @@ const links = {
   eric_guest1: '',
 }
 
+type HistoryGroup = {
+  version: string
+  items: Array<[date: string, text: string]>
+}
+
+const history: Record<'kuda' | 'Vz', Array<HistoryGroup>> = {
+  kuda: [
+    {
+      version: 'v1.13.0 (November 2026)',
+      items: [
+        [
+          'Nov 11',
+          'Epic Games Launcher v2 support, 30 s timeout on Epic requests, auto kick/claim keeps running after a failed request',
+        ],
+        [
+          'Nov 11',
+          'Fixes for exchange-code login, display names, free llamas, world info and the Auto Daily Quests setting',
+        ],
+        [
+          'Nov 18',
+          'Games Launcher improvements and Appearance settings (themes, accents, sidebar order)',
+        ],
+        ['Nov 19', 'Translations for all languages for the new features'],
+      ],
+    },
+    {
+      version: 'v1.14.0 - v1.14.2 (December 2026)',
+      items: [
+        [
+          'Dec 10',
+          'Release 1.14.0: EOS party fixes, STW Shop, Friends Management and updated dependencies',
+        ],
+        ['Dec 10', 'Friends Management made read-only (1.14.1)'],
+        [
+          'Dec 10',
+          'Info tips above the sidebar and installer from 324 MB to 166 MB (1.14.2)',
+        ],
+      ],
+    },
+    {
+      version: 'v1.14.3 (December 2026)',
+      items: [
+        ['Dec 11', 'Party page back to the 1.13 layout with the Claim Rewards card'],
+        [
+          'Dec 12',
+          'STW Shop top bar with Buy all; Friends Management accept/decline all, Friends since and Find player',
+        ],
+        ['Dec 12', 'Launching Fortnite installed with the new Epic Games Launcher'],
+        [
+          'Dec 12',
+          'Explorer Profiles; check device auths and remove accounts from Settings',
+        ],
+        ['Dec 12', 'Fixes for the Alerts Overview crash and the sidebar badges'],
+      ],
+    },
+  ],
+  Vz: [
+    {
+      version: 'v1.14.0 (December 2026)',
+      items: [
+        ['Dec 7', 'Fixes and new features'],
+        ['Dec 8', 'Auto-kick fix'],
+        ['Dec 8', 'Automation and STW Shop improvements'],
+        ['Dec 9', 'Auto daily quests fix'],
+        ['Dec 9', 'Taxi service fixes and taxi reminder'],
+      ],
+    },
+  ],
+}
+
+function ChangeHistory({ groups }: { groups: Array<HistoryGroup> }) {
+  return (
+    <details className="group mt-2 text-sm">
+      <summary className="cursor-pointer select-none text-muted-foreground hover:text-foreground w-fit">
+        Changes
+      </summary>
+      <div className="border-l mt-2 pl-3 space-y-3">
+        {groups.map((group) => (
+          <div key={group.version}>
+            <div className="font-semibold">{group.version}</div>
+            <ul className="mt-1 space-y-1">
+              {group.items.map(([date, text]) => (
+                <li
+                  key={`${date}-${text}`}
+                  className="flex gap-2"
+                >
+                  <span className="shrink-0 text-muted-foreground w-12">
+                    {date}
+                  </span>
+                  <span>{text}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </details>
+  )
+}
+
 export const Route = createRoute({
   getParentRoute: () => RootRoute,
   path: '/information/credits',
@@ -97,6 +197,7 @@ export function ComponentRoute() {
                   features along the way. Lleva meses con la misma{' '}
                   <span onClick={handleSick}>tos ☠️</span>
                 </div>
+                <ChangeHistory groups={history.kuda} />
               </li>
               <li className="item">
                 <a
@@ -176,14 +277,11 @@ export function ComponentRoute() {
                 >
                   Vz <ExternalLink className="h-3 w-3" />
                 </a>
-                <div>Contributed to v1.14.0 (December 2026):</div>
-                <ul className="list-disc mt-1 pl-5 text-sm">
-                  <li>Dec 7: fixes and new features</li>
-                  <li>Dec 8: auto-kick fix</li>
-                  <li>Dec 8: Automation and STW Shop improvements</li>
-                  <li>Dec 9: auto daily quests fix</li>
-                  <li>Dec 9: taxi service fixes and taxi reminder</li>
-                </ul>
+                <div>
+                  Fixed auto-kick and the taxi service, and improved
+                  Automation, the STW Shop and the automatic daily quests.
+                </div>
+                <ChangeHistory groups={history.Vz} />
               </li>
             </ul>
             <h2 className="mb-5 mt-5 text-3xl">Greetings</h2>
