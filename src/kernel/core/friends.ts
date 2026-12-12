@@ -1,4 +1,8 @@
 import type {
+  PlayerAction,
+  PlayerActionResult,
+  PlayerLookupResult,
+  PlayerRelation,
   EpicFriend,
   FriendBlock,
   FriendIncoming,
@@ -16,10 +20,17 @@ import { Authentication } from './authentication'
 
 import {
   addFriend,
+  blockFriend,
   getFriendsSummary,
   removeFriend,
+  unblockFriend,
 } from '../../services/endpoints/friends'
-import { queryAccountsByIds } from '../../services/endpoints/lookup'
+import {
+  findUserByAccountId,
+  findUserByDisplayName,
+  findUserByExternalDisplayName,
+  queryAccountsByIds,
+} from '../../services/endpoints/lookup'
 
 import { getRawDateWithTZ } from '../../lib/dates'
 import { localeCompareForSorting } from '../../lib/utils'
@@ -204,6 +215,169 @@ export class FriendsManagement {
     }
   }
 
+  /**
+   * Find a player by display name (Epic, then PSN / Xbox) or Epic account
+   * ID, and say how they relate to `account` right now (read from Epic).
+   */
+  static async lookupPlayer(
+    account: AccountData,
+    query: string
+  ): Promise<PlayerLookupResult> {
+    const value = query.trim()
+
+    if (!value) {
+      return { error: 'Type a name or an Epic ID.', player: null, relation: null }
+    }
+
+    const accessToken = await Authentication.verifyAccessToken(account)
+
+    if (!accessToken) {
+      return {
+        error: 'Could not log in to this account.',
+        player: null,
+        relation: null,
+      }
+    }
+
+    let found: LookupResultUser | null = null
+
+    try {
+      if (/^[0-9a-f]{32}$/i.test(value)) {
+        found = (
+          await findUserByAccountId({ accessToken, accountId: value })
+        ).data
+      } else {
+        try {
+          found = (
+            await findUserByDisplayName({
+              accessToken,
+              displayName: encodeURIComponent(value),
+            })
+          ).data
+        } catch {
+          for (const externalAuthType of ['psn', 'xbl'] as const) {
+            try {
+              const response = await findUserByExternalDisplayName({
+                accessToken,
+                displayName: encodeURIComponent(value),
+                externalAuthType,
+              })
+
+              if (response.data[0]) {
+                found = response.data[0]
+                break
+              }
+            } catch {
+              //
+            }
+          }
+        }
+      }
+    } catch {
+      found = null
+    }
+
+    if (!found?.id) {
+      return { error: `No player found for "${value}".`, player: null, relation: null }
+    }
+
+    const platforms = Object.entries(found.externalAuths ?? {})
+      .map(([type, auth]) => ({
+        type,
+        name: (auth as { externalDisplayName?: string })?.externalDisplayName ?? '',
+      }))
+      .filter((item) => item.name)
+
+    let relation: PlayerRelation | null
+
+    try {
+      relation = await getRelation(account, accessToken, found.id)
+    } catch {
+      relation = null
+    }
+
+    return {
+      error: relation ? null : 'Could not read the friends list from Epic.',
+      player: {
+        accountId: found.id,
+        displayName: found.displayName ?? null,
+        platforms,
+      },
+      relation,
+    }
+  }
+
+  /**
+   * One friend action on one player. The relation is read from Epic first
+   * and the action only runs when it makes sense for it (e.g. "remove" only
+   * when they really are a friend), so a stale screen can't do damage.
+   */
+  static async playerAction(
+    account: AccountData,
+    friendId: string,
+    action: PlayerAction
+  ): Promise<PlayerActionResult> {
+    const accessToken = await Authentication.verifyAccessToken(account)
+
+    if (!accessToken) {
+      return { ok: false, error: 'Could not log in to this account.', relation: null }
+    }
+
+    const params = { accessToken, accountId: account.accountId, friendId }
+
+    try {
+      const before = await getRelation(account, accessToken, friendId)
+      const allowed: Record<PlayerAction, Array<PlayerRelation['status']>> = {
+        add: ['none'],
+        accept: ['incoming'],
+        decline: ['incoming'],
+        cancel: ['outgoing'],
+        remove: ['friend'],
+        block: ['none', 'friend', 'incoming', 'outgoing'],
+        unblock: ['blocked'],
+      }
+
+      if (!allowed[action].includes(before.status)) {
+        return {
+          ok: false,
+          error: `Nothing done: the status changed (now "${before.status}"). Look again.`,
+          relation: before,
+        }
+      }
+
+      if (action === 'add' || action === 'accept') {
+        await addFriend(params)
+      } else if (action === 'block') {
+        await blockFriend(params)
+      } else if (action === 'unblock') {
+        await unblockFriend(params)
+      } else {
+        // decline / cancel / remove are the same DELETE on Epic
+        await removeFriend(params)
+      }
+
+      console.log(
+        `[Friends] ${account.displayName}: ${action} ${friendId} (was ${before.status})`
+      )
+
+      return {
+        ok: true,
+        error: null,
+        relation: await getRelation(account, accessToken, friendId),
+      }
+    } catch (error) {
+      return {
+        ok: false,
+        error:
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          (error as any)?.response?.data?.errorMessage ??
+          (error as Error)?.message ??
+          'Unknown error',
+        relation: null,
+      }
+    }
+  }
+
   static async blockFriends(
     account: AccountData,
     blocklist: Array<EpicFriend | FriendIncoming | FriendOutgoing>,
@@ -372,3 +546,76 @@ const sortValues = <Data>(data: Array<Record<string, any>>): Data =>
   data.toSorted((itemA, itemB) =>
     localeCompareForSorting(itemA.displayName!, itemB.displayName!)
   ) as Data
+
+type LookupResultUser = {
+  id: string
+  displayName?: string
+  externalAuths?: Record<string, unknown>
+}
+
+async function getRelation(
+  account: AccountData,
+  accessToken: string,
+  friendId: string
+): Promise<PlayerRelation> {
+  const empty: PlayerRelation = {
+    status: 'none',
+    created: null,
+    alias: null,
+    note: null,
+    mutual: null,
+    favorite: null,
+  }
+
+  if (friendId === account.accountId) {
+    return { ...empty, status: 'self' }
+  }
+
+  const { data } = await getFriendsSummary({
+    accessToken,
+    accountId: account.accountId,
+  })
+
+  const friend = data.friends?.find((item) => item.accountId === friendId)
+
+  if (friend) {
+    return {
+      status: 'friend',
+      created: friend.created ?? null,
+      alias: friend.alias || null,
+      note: friend.note || null,
+      mutual: friend.mutual ?? null,
+      favorite: friend.favorite ?? null,
+    }
+  }
+
+  const blocked = data.blocklist?.find((item) => item.accountId === friendId)
+
+  if (blocked) {
+    return { ...empty, status: 'blocked', created: blocked.created ?? null }
+  }
+
+  const incoming = data.incoming?.find((item) => item.accountId === friendId)
+
+  if (incoming) {
+    return {
+      ...empty,
+      status: 'incoming',
+      created: incoming.created ?? null,
+      mutual: incoming.mutual ?? null,
+    }
+  }
+
+  const outgoing = data.outgoing?.find((item) => item.accountId === friendId)
+
+  if (outgoing) {
+    return {
+      ...empty,
+      status: 'outgoing',
+      created: outgoing.created ?? null,
+      mutual: outgoing.mutual ?? null,
+    }
+  }
+
+  return empty
+}

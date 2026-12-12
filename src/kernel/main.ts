@@ -7,6 +7,7 @@ import type {
   FriendBlock,
   FriendIncoming,
   FriendOutgoing,
+  PlayerAction,
 } from '../types/services/friends'
 import type {
   AccountBasicInfo,
@@ -102,6 +103,25 @@ import {
   type BuyOfferPayload,
   type LlamaOpenSettings,
 } from './core/stw-shop'
+
+ipcMain.handle(
+  'friends:player:lookup',
+  async (_event, account: AccountData, query: string) => {
+    return FriendsManagement.lookupPlayer(account, query)
+  },
+)
+
+ipcMain.handle(
+  'friends:player:action',
+  async (
+    _event,
+    account: AccountData,
+    friendId: string,
+    action: PlayerAction,
+  ) => {
+    return FriendsManagement.playerAction(account, friendId, action)
+  },
+)
 
 ipcMain.handle(
   'friends:incoming:respond',

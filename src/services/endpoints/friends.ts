@@ -93,3 +93,19 @@ export function removeFriend({
     },
   })
 }
+
+export function unblockFriend({
+  accessToken,
+  accountId,
+  friendId,
+}: {
+  accessToken: string
+  accountId: string
+  friendId: string
+}) {
+  return friendsService.delete(`/${accountId}/blocklist/${friendId}`, {
+    headers: {
+      Authorization: `bearer ${accessToken}`,
+    },
+  })
+}
