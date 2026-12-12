@@ -19,6 +19,8 @@ import { useFriendsManagementActions } from '../../../../hooks/management/friend
 
 import { numberWithCommaSeparator } from '../../../../lib/parsers/numbers'
 
+import { PlayerPanel } from './-player-panel'
+
 export function IncomingSection({
   data,
 }: {
@@ -79,6 +81,8 @@ export function IncomingSection({
   const buttonsDisabled =
     !account || data.length <= 0 || isLoading || running !== null
 
+  const [openId, setOpenId] = useState<string | null>(null)
+
   const { perPageList, table } = useTableConfig({
     columns,
     data,
@@ -130,8 +134,26 @@ export function IncomingSection({
         />
       </div>
 
+      {openId && (
+        <PlayerPanel
+          key={openId}
+          accountId={openId}
+          onClose={() => setOpenId(null)}
+        />
+      )}
+
+      <p className="max-w-lg text-center text-muted-foreground text-xs w-full">
+        Click a player to see their info and actions.
+      </p>
+
       <div className="border max-w-lg rounded w-full">
-        <CustomTable table={table} />
+        <CustomTable
+          table={table}
+          activeRowId={openId}
+          onRowClick={(row) =>
+            setOpenId((prev) => (prev === row.accountId ? null : row.accountId))
+          }
+        />
       </div>
 
       <CustomTablePagination

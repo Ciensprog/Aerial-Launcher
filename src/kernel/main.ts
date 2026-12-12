@@ -7,6 +7,7 @@ import type {
   FriendBlock,
   FriendIncoming,
   FriendOutgoing,
+  FriendsBulkAction,
   PlayerAction,
 } from '../types/services/friends'
 import type {
@@ -158,6 +159,21 @@ ipcMain.handle(
     action: PlayerAction,
   ) => {
     return FriendsManagement.playerAction(account, friendId, action)
+  },
+)
+
+ipcMain.handle(
+  'friends:bulk-action',
+  async (_event, account: AccountData, action: FriendsBulkAction) => {
+    if (
+      action !== 'remove-friends' &&
+      action !== 'cancel-outgoing' &&
+      action !== 'unblock-all'
+    ) {
+      return { total: 0, succeeded: 0, failed: 0, error: 'Unknown action.' }
+    }
+
+    return FriendsManagement.bulkAction(account, action)
   },
 )
 

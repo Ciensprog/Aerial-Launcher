@@ -2,15 +2,12 @@ import type { ColumnDef } from '@tanstack/react-table'
 import type { FriendsSummary } from '../../../types/services/friends'
 
 /**
- * Friends Management: per-row actions are still off. The only actions are
- * "Accept all" / "Decline all" on the Incoming tab (see -incoming.tsx),
- * which call Epic for every request.
- *
- * The old remove/block/unblock/accept actions and the row selection were
- * unfinished: they never reached Epic, only changed the list on screen,
- * and "remove" switched to a "remove everything" mode whenever the number
- * of selected rows matched the friends total (even from the Incoming or
- * Outgoing tabs). They come back once each action calls Epic per friend.
+ * Friends Management actions all go through the main process, which reads
+ * the relation from Epic again before acting:
+ * - clicking a row opens the player panel (-sections/-player-panel.tsx)
+ *   with the actions allowed for the current relation;
+ * - "Accept all" / "Decline all" (Incoming), "Remove all friends",
+ *   "Cancel all requests" (Outgoing) and "Unblock all" (Blocklist).
  */
 
 type Row = {

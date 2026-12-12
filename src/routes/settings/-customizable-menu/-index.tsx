@@ -332,6 +332,19 @@ function AccountManagementSection() {
         <div className="item">
           <Label
             className="title"
+            htmlFor="friends-management"
+          >
+            {t('account-management.options.friends-management')}
+          </Label>
+          <Switch
+            id="friends-management"
+            checked={getMenuOptionVisibility('friendsManagement')}
+            onCheckedChange={updateMenuOption('friendsManagement')}
+          />
+        </div>
+        <div className="item">
+          <Label
+            className="title"
             htmlFor="redeem-codes"
           >
             {t('account-management.options.redeem-codes')}

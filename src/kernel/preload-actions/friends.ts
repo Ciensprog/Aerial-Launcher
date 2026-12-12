@@ -6,6 +6,7 @@ import type {
   FriendBlock,
   FriendIncoming,
   FriendOutgoing,
+  FriendsBulkAction,
   FriendsSummary,
   PlayerAction,
   PlayerActionResult,
@@ -33,6 +34,18 @@ export function friendPlayerAction(
   action: PlayerAction
 ): Promise<PlayerActionResult> {
   return ipcRenderer.invoke('friends:player:action', account, friendId, action)
+}
+
+export function friendsBulkAction(
+  account: AccountData,
+  action: FriendsBulkAction,
+): Promise<{
+  total: number
+  succeeded: number
+  failed: number
+  error: string | null
+}> {
+  return ipcRenderer.invoke('friends:bulk-action', account, action)
 }
 
 export function respondToIncomingFriends(

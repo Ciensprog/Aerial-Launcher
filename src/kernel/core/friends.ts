@@ -1,4 +1,5 @@
 import type {
+  FriendsBulkAction,
   PlayerAction,
   PlayerActionResult,
   PlayerLookupResult,
@@ -216,6 +217,86 @@ export class FriendsManagement {
   }
 
   /**
+   * Remove every friend, cancel every outgoing request or unblock every
+   * blocked player. Re-reads the summary first and only acts on the ids that
+   * are still in that list, a few at a time.
+   */
+  static async bulkAction(
+    account: AccountData,
+    action: FriendsBulkAction
+  ): Promise<{
+    total: number
+    succeeded: number
+    failed: number
+    error: string | null
+  }> {
+    const accessToken = await Authentication.verifyAccessToken(account)
+
+    if (!accessToken) {
+      return {
+        total: 0,
+        succeeded: 0,
+        failed: 0,
+        error: 'Could not log in to this account.',
+      }
+    }
+
+    const summary = await getFriendsSummary({
+      accessToken,
+      accountId: account.accountId,
+    })
+    const source =
+      action === 'remove-friends'
+        ? summary.data.friends
+        : action === 'cancel-outgoing'
+          ? summary.data.outgoing
+          : summary.data.blocklist
+    const ids = (source ?? []).map((item) => item.accountId)
+
+    let succeeded = 0
+    let failed = 0
+    let lastError: string | null = null
+
+    // A few at a time: Epic rate-limits the friends service
+    for (const chunk of split(ids, 5)) {
+      const results = await Promise.allSettled(
+        chunk.map((friendId) =>
+          action === 'unblock-all'
+            ? unblockFriend({
+                accessToken,
+                accountId: account.accountId,
+                friendId,
+              })
+            : removeFriend({
+                accessToken,
+                accountId: account.accountId,
+                friendId,
+              })
+        )
+      )
+
+      results.forEach((result) => {
+        if (result.status === 'fulfilled') {
+          succeeded += 1
+        } else {
+          failed += 1
+          lastError =
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            (result.reason as any)?.response?.data?.errorMessage ??
+            (result.reason as Error)?.message ??
+            'Unknown error'
+        }
+      })
+    }
+
+    console.log(
+      `[Friends] ${account.displayName}: ${action} -> ${succeeded} ok, ${failed} failed (of ${ids.length})`
+    )
+
+    return { total: ids.length, succeeded, failed, error: lastError }
+  }
+
+  /**
    * Find a player by display name (Epic, then PSN / Xbox) or Epic account
    * ID, and say how they relate to `account` right now (read from Epic).
    */
@@ -275,6 +356,25 @@ export class FriendsManagement {
       }
     } catch {
       found = null
+    }
+
+    if (!found?.id && /^[0-9a-f]{32}$/i.test(value)) {
+      // Epic no longer resolves this account (deleted / banned), but it can
+      // still be in the friends, requests or blocklist: show it from there
+      // so it can be removed, cancelled or unblocked.
+      try {
+        const relation = await getRelation(account, accessToken, value)
+
+        if (relation.status !== 'none' && relation.status !== 'self') {
+          return {
+            error: null,
+            player: { accountId: value, displayName: null, platforms: [] },
+            relation,
+          }
+        }
+      } catch {
+        //
+      }
     }
 
     if (!found?.id) {

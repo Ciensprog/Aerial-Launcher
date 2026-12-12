@@ -7,12 +7,16 @@ import {
   useTableConfig,
 } from '../../../../components/ui/extended/form/table'
 
+import { useState } from 'react'
+
 import { useFriendsColumns } from '../-columns'
 
 import { useFnnyHandleActions } from '../../../information/credits/-hooks'
 import { useFriendsManagement } from '../../../../hooks/management/friends'
 
 import { numberWithCommaSeparator } from '../../../../lib/parsers/numbers'
+
+import { BulkActionButton, PlayerPanel } from './-player-panel'
 
 export function FriendsSection({
   data,
@@ -22,6 +26,8 @@ export function FriendsSection({
   const { columns } = useFriendsColumns()
   const { selected } = useFriendsManagement()
   const { handleMnomoeAttrs } = useFnnyHandleActions()
+
+  const [openId, setOpenId] = useState<string | null>(null)
 
   const { perPageList, table } = useTableConfig({
     columns,
@@ -41,6 +47,12 @@ export function FriendsSection({
         </div>
       </div>
 
+      <BulkActionButton
+        action="remove-friends"
+        count={data.length}
+        label="Remove all friends"
+      />
+
       <div className="flex gap-3 items-center max-w-lg w-full">
         <CustomSearch
           table={table}
@@ -48,8 +60,26 @@ export function FriendsSection({
         />
       </div>
 
+      {openId && (
+        <PlayerPanel
+          key={openId}
+          accountId={openId}
+          onClose={() => setOpenId(null)}
+        />
+      )}
+
+      <p className="max-w-lg text-center text-muted-foreground text-xs w-full">
+        Click a player to see their info and actions.
+      </p>
+
       <div className="border max-w-lg rounded w-full">
-        <CustomTable table={table} />
+        <CustomTable
+          table={table}
+          activeRowId={openId}
+          onRowClick={(row) =>
+            setOpenId((prev) => (prev === row.accountId ? null : row.accountId))
+          }
+        />
       </div>
 
       <CustomTablePagination

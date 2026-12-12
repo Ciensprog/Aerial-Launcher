@@ -102,3 +102,8 @@ export type PlayerActionResult = {
   error: string | null
   relation: PlayerRelation | null
 }
+
+export type FriendsBulkAction =
+  | 'remove-friends'
+  | 'cancel-outgoing'
+  | 'unblock-all'
