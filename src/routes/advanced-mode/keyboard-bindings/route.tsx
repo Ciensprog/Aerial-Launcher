@@ -217,7 +217,17 @@ function KeyboardBindingsPage() {
   useEffect(() => {
     window.electronAPI.keyboardBindingsGet().then(setState)
 
+    // Refresh "Last run" as soon as a shortcut runs
+    const listener = window.electronAPI.onKeyboardBindingFired(async () => {
+      const next = await window.electronAPI.keyboardBindingsGet()
+
+      setState((prev) =>
+        prev ? { ...prev, lastFired: next.lastFired } : next,
+      )
+    })
+
     return () => {
+      listener.removeListener()
       // Never leave the shortcuts paused when leaving the page
       window.electronAPI.keyboardBindingsPause(false)
     }

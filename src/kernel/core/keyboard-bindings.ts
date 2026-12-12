@@ -9,6 +9,7 @@ import { AccountsManager } from '../startup/accounts'
 import { CustomStatus } from '../startup/custom-status'
 import { DataDirectory } from '../startup/data-directory'
 import { ClaimRewards } from './claim-rewards'
+import { MainWindow } from '../startup/windows/main'
 import { FortniteLauncher } from './launcher'
 import { Party } from './party'
 
@@ -359,6 +360,16 @@ export class KeyboardBindings {
       at: Date.now(),
       ok,
       message,
+    }
+
+    try {
+      MainWindow.instance?.webContents.send('keyboard-bindings:fired', {
+        id: binding.id,
+        ok,
+        message,
+      })
+    } catch {
+      //
     }
 
     if (KeyboardBindings._config.notify && Notification.isSupported()) {

@@ -3,6 +3,8 @@ import type {
   KeyboardBindingsState,
 } from '../core/keyboard-bindings'
 
+import type { IpcRendererEvent } from 'electron'
+
 import { ipcRenderer } from 'electron'
 
 export function keyboardBindingsGet(): Promise<KeyboardBindingsState> {
@@ -21,4 +23,24 @@ export function keyboardBindingsPause(paused: boolean): Promise<void> {
 
 export function keyboardBindingsTest(id: string): Promise<KeyboardBindingsState> {
   return ipcRenderer.invoke('keyboard-bindings:test', id)
+}
+
+export function onKeyboardBindingFired(
+  callback: (data: { id: string; ok: boolean; message: string }) => Promise<void>,
+) {
+  const customCallback = (
+    _: IpcRendererEvent,
+    data: { id: string; ok: boolean; message: string },
+  ) => {
+    callback(data).catch(() => {})
+  }
+  const rendererInstance = ipcRenderer.on(
+    'keyboard-bindings:fired',
+    customCallback,
+  )
+
+  return {
+    removeListener: () =>
+      rendererInstance.removeListener('keyboard-bindings:fired', customCallback),
+  }
 }
