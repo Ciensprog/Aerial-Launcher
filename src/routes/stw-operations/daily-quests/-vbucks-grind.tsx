@@ -513,7 +513,7 @@ export function VBucksGrind() {
             ref={gridRef}
             className="p-3 rounded-lg space-y-3"
           >
-            <div className="flex flex-wrap gap-x-4 gap-y-1 items-center justify-between">
+            <div className="flex flex-col gap-1">
               <span className="flex gap-2 items-center font-semibold">
                 <img
                   src={vbucksIcon}
@@ -529,7 +529,7 @@ export function VBucksGrind() {
               </span>
               {overall && <SummaryLine summary={overall} />}
             </div>
-            <div className="gap-2 grid grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))]">
+            <div className="gap-2 grid grid-cols-[repeat(auto-fill,minmax(8.75rem,1fr))]">
                 {accountsArray.map((account) => {
                   const result = results[account.accountId]
                   const isChecking = checking.includes(account.accountId)
@@ -685,7 +685,7 @@ function AccountRow({
               )}
             </div>
 
-            <div className="flex flex-wrap gap-1 justify-center">
+            <div className="flex flex-wrap gap-0.5 justify-center">
               {alerts.map((alert) => {
                 const done = claimed.has(alert.alertId)
                 const zone = alert.mission.ui.mission.zone
@@ -694,7 +694,7 @@ function AccountRow({
                   <span
                     key={alert.alertId}
                     className={cn(
-                      'border flex font-bold items-center justify-center rounded size-6 text-xs uppercase',
+                      'border flex font-bold items-center justify-center rounded size-5 text-[10px] uppercase',
                       done
                         ? 'bg-green-500/20 border-green-500 text-green-500'
                         : 'border-[color:var(--zone-color)] text-[color:var(--zone-color)]',
@@ -702,18 +702,18 @@ function AccountRow({
                     style={{ '--zone-color': zone.color } as CSSProperties}
                     title={`⚡${alert.mission.ui.powerLevel} · ${alert.quantity} V-Bucks · ${done ? 'done' : 'not done'}`}
                   >
-                    {done ? <CheckIcon className="size-4" /> : zone.letter}
+                    {done ? <CheckIcon className="size-3.5" /> : zone.letter}
                   </span>
                 )
               })}
               {quests.length > 0 && alerts.length > 0 && (
-                <span className="bg-border mx-0.5 w-px" />
+                <span className="bg-border mx-1 w-px" />
               )}
               {quests.map((quest) => (
                 <span
                   key={quest.questId}
                   className={cn(
-                    'border flex items-center justify-center rounded-full size-6',
+                    'border flex items-center justify-center rounded-full size-5',
                     quest.state === 'claimed'
                       ? 'bg-green-500/20 border-green-500 text-green-500'
                       : 'border-muted-foreground/40 text-muted-foreground',
@@ -721,9 +721,9 @@ function AccountRow({
                   title={`${quest.name} · ${quest.state === 'claimed' ? 'done' : 'not done'}`}
                 >
                   {quest.state === 'claimed' ? (
-                    <CheckIcon className="size-4" />
+                    <CheckIcon className="size-3.5" />
                   ) : (
-                    <span className="text-[9px]">D</span>
+                    <span className="text-[8px]">D</span>
                   )}
                 </span>
               ))}
