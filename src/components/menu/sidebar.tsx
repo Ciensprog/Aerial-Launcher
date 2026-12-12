@@ -538,7 +538,7 @@ export function SidebarMenu({
           <Link
             to="/explorer-profiles"
             className={cn(
-              'flex gap-2 items-center pl-3 py-2 text-muted-foreground',
+              'pl-3 py-2 text-muted-foreground',
               currentClassNameHover,
             )}
             activeProps={{
@@ -547,7 +547,6 @@ export function SidebarMenu({
             onClick={goToPage}
           >
             {t('explorer-profiles.title')}
-            <XboxIcon className="shrink-0 size-4" />
           </Link>
         )}
       </>
@@ -950,30 +949,3 @@ const Title = forwardRef<
 //     </TooltipProvider>
 //   )
 // }
-
-/**
- * Small Xbox mark for the Explorer Profiles link (Xbox Cloud Gaming)
- */
-function XboxIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      className={className}
-      aria-hidden="true"
-    >
-      <circle
-        cx="12"
-        cy="12"
-        r="11"
-        fill="#107C10"
-      />
-      <path
-        d="M6.2 5.8c2.6 1.2 4.6 3.6 5.8 5.4 1.2-1.8 3.2-4.2 5.8-5.4M5.6 17.6c1.6-2.8 4-5 6.4-6.4 2.4 1.4 4.8 3.6 6.4 6.4"
-        fill="none"
-        stroke="#fff"
-        strokeLinecap="round"
-        strokeWidth="2.2"
-      />
-    </svg>
-  )
-}

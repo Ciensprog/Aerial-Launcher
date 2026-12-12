@@ -29,6 +29,7 @@ import {
   CardHeader,
   CardTitle,
 } from '../../components/ui/card'
+import { XboxIcon } from '../../components/icons/xbox'
 import { Checkbox } from '../../components/ui/checkbox'
 import { Input } from '../../components/ui/input'
 import { Switch } from '../../components/ui/switch'
@@ -263,7 +264,10 @@ function ExplorerProfilesPage() {
           <CardHeader className="pb-4">
             <div className="flex flex-wrap gap-3 items-start justify-between">
               <div>
-                <CardTitle>Explorer Profiles</CardTitle>
+                <CardTitle className="flex gap-2 items-center">
+                  Explorer Profiles
+                  <XboxIcon className="shrink-0 size-6" />
+                </CardTitle>
                 <CardDescription>
                   Open several browser profiles at once, each one with its own
                   Microsoft account, e.g. to play Fortnite on Xbox Cloud
