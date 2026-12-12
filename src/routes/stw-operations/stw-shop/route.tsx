@@ -1417,7 +1417,7 @@ function StwShopContent() {
                   <UpdateIcon className="animate-spin size-3.5 text-muted-foreground shrink-0" />
                 )}
 
-                <div className="flex items-center gap-2 ml-auto">
+                <div className="flex items-center gap-2 mx-auto">
                   {activeTab === 'exchange' && buyAllEntries.length > 0 && (
                     <Button
                       type="button"
