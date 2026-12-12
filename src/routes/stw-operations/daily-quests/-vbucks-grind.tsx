@@ -7,8 +7,9 @@ import type {
 } from '../../../kernel/core/vbucks-grind'
 
 import { CheckIcon, UpdateIcon } from '@radix-ui/react-icons'
-import { Rows3, SquareCheckBigIcon, SquareIcon } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { domToBlob } from 'modern-screenshot'
+import { Copy, LayoutGrid, SquareCheckBigIcon, SquareIcon } from 'lucide-react'
+import { useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { create } from 'zustand'
 
@@ -259,6 +260,35 @@ export function VBucksGrind() {
     toast(`${keep.length} founder accounts kept`)
   }
 
+  const gridRef = useRef<HTMLDivElement>(null)
+  const [copying, setCopying] = useState(false)
+
+  const handleCopyImage = async () => {
+    if (!gridRef.current || copying) return
+
+    setCopying(true)
+
+    try {
+      const blob = await domToBlob(gridRef.current, {
+        backgroundColor: 'hsl(240 3% 6%)',
+        type: 'image/png',
+        scale: 2,
+        // Leave the reload buttons out of the shared image
+        filter: (node) =>
+          !(node instanceof HTMLElement && node.dataset.noCapture),
+      })
+
+      await window.navigator.clipboard.write([
+        new ClipboardItem({ 'image/png': blob }),
+      ])
+      toast('Image copied: paste it anywhere')
+    } catch {
+      toast('Could not copy the image')
+    } finally {
+      setCopying(false)
+    }
+  }
+
   const toggleCompact = () => {
     setCompact((prev) => {
       localStorage.setItem('vbucks-grind:compact', prev ? '0' : '1')
@@ -395,11 +425,29 @@ export function VBucksGrind() {
             variant={compact ? 'default' : 'secondary'}
             className="gap-1.5"
             onClick={toggleCompact}
-            title="One line per account"
+            title="Grid of accounts"
           >
-            <Rows3 className="size-4" />
+            <LayoutGrid className="size-4" />
             Compact
           </Button>
+          {compact && accountsArray.length > 0 && (
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              className="gap-1.5"
+              onClick={handleCopyImage}
+              disabled={copying}
+              title="Copy the grid as an image to share it"
+            >
+              {copying ? (
+                <UpdateIcon className="animate-spin size-4" />
+              ) : (
+                <Copy className="size-4" />
+              )}
+              Copy image
+            </Button>
+          )}
           {checkedNonFounders.length > 0 && (
             <Button
               type="button"
@@ -453,29 +501,74 @@ export function VBucksGrind() {
           )}
         </div>
       </CardHeader>
-      <CardContent className={cn('pt-6', compact ? 'space-y-1' : 'space-y-3')}>
+      <CardContent className="pt-6 space-y-3">
         {accountsArray.length === 0 && (
           <p className="text-muted-foreground text-sm">
             Choose above the accounts you want to follow, usually your founder
             accounts: daily quests only give V-Bucks to founders.
           </p>
         )}
-        {accountsArray.map((account) => {
-          const result = results[account.accountId]
-          const isChecking = checking.includes(account.accountId)
+        {compact && accountsArray.length > 0 ? (
+          <div
+            ref={gridRef}
+            className="p-3 rounded-lg space-y-3"
+          >
+            <div className="flex flex-wrap gap-x-4 gap-y-1 items-center justify-between">
+              <span className="flex gap-2 items-center font-semibold">
+                <img
+                  src={vbucksIcon}
+                  alt=""
+                  className="size-5"
+                />
+                V-Bucks Grind ·{' '}
+                {new Date().toLocaleDateString([], {
+                  day: 'numeric',
+                  month: 'short',
+                  year: 'numeric',
+                })}
+              </span>
+              {overall && <SummaryLine summary={overall} />}
+            </div>
+            <div className="gap-2 grid grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))]">
+                {accountsArray.map((account) => {
+                  const result = results[account.accountId]
+                  const isChecking = checking.includes(account.accountId)
 
-          return (
-            <AccountRow
-              key={account.accountId}
-              compact={compact}
-              name={parseCustomDisplayName(account)}
-              result={result}
-              alerts={alerts}
-              isChecking={isChecking}
-              onCheck={() => handleCheckOne(account.accountId)}
-            />
-          )
-        })}
+                  return (
+                    <AccountRow
+                      key={account.accountId}
+                      compact={compact}
+                      name={parseCustomDisplayName(account)}
+                      result={result}
+                      alerts={alerts}
+                      isChecking={isChecking}
+                      onCheck={() => handleCheckOne(account.accountId)}
+                    />
+                  )
+                })}
+            </div>
+            <p className="text-[10px] text-muted-foreground text-right">
+              Aerial Launcher
+            </p>
+          </div>
+        ) : (
+          accountsArray.map((account) => {
+            const result = results[account.accountId]
+            const isChecking = checking.includes(account.accountId)
+
+            return (
+              <AccountRow
+                key={account.accountId}
+                compact={compact}
+                name={parseCustomDisplayName(account)}
+                result={result}
+                alerts={alerts}
+                isChecking={isChecking}
+                onCheck={() => handleCheckOne(account.accountId)}
+              />
+            )
+          })
+        )}
       </CardContent>
     </Card>
   )
@@ -507,37 +600,92 @@ function AccountRow({
     return (
       <div
         className={cn(
-          'border flex flex-wrap gap-x-3 gap-y-1 items-center px-2 py-1 rounded text-xs',
-          isDone && 'border-green-500/40 bg-green-500/5',
+          'bg-muted/10 border flex flex-col gap-2 p-2.5 rounded-lg',
+          isDone && 'bg-green-500/10 border-green-500/50',
         )}
       >
-        <span
-          className="font-semibold shrink-0 truncate w-28"
-          title={name}
-        >
-          {name}
-        </span>
-        {result?.available && !result.founder && (
+        <div className="flex gap-1 items-center">
           <span
-            className="border px-1 rounded shrink-0 text-[9px] text-muted-foreground uppercase"
-            title="Not a founder: daily quests give X-Ray tickets"
+            className="flex-1 font-semibold min-w-0 text-sm truncate"
+            title={name}
           >
-            No founder
+            {name}
           </span>
-        )}
+          <button
+            type="button"
+            data-no-capture="true"
+            className="shrink-0 text-muted-foreground hover:text-foreground disabled:opacity-50"
+            onClick={onCheck}
+            disabled={isChecking}
+            title="Reload this account"
+            aria-label="Reload this account"
+          >
+            <UpdateIcon className={cn('size-3.5', isChecking && 'animate-spin')} />
+          </button>
+        </div>
 
         {!result ? (
-          <span className="flex-1 text-muted-foreground">Not checked</span>
+          <span className="py-3 text-center text-muted-foreground text-xs">
+            Not checked
+          </span>
         ) : !result.available ? (
           <span
-            className="flex-1 text-red-400 truncate"
+            className="py-3 text-center text-red-400 text-xs"
             title={result.errorMessage ?? undefined}
           >
-            {result.errorMessage}
+            Could not check
           </span>
         ) : (
           <>
-            <span className="flex gap-1 items-center shrink-0">
+            <div className="flex flex-col items-center py-1">
+              {isDone ? (
+                <span className="flex gap-1 items-center font-bold text-green-500 text-lg">
+                  <CheckIcon className="size-5" />
+                  Done
+                </span>
+              ) : (
+                <span className="flex gap-1.5 items-center">
+                  <img
+                    src={vbucksIcon}
+                    alt=""
+                    className="size-6"
+                  />
+                  <span className="font-bold text-2xl">
+                    {(summary?.vbucksLeft ?? 0).toLocaleString()}
+                  </span>
+                </span>
+              )}
+              <span className="text-[11px] text-muted-foreground">
+                {isDone ? (
+                  <>
+                    {(summary?.vbucksDone ?? 0).toLocaleString()} V-Bucks today
+                  </>
+                ) : (
+                  <>
+                    left ·{' '}
+                    <span className="text-green-500">
+                      {(summary?.vbucksDone ?? 0).toLocaleString()} done
+                    </span>
+                  </>
+                )}
+              </span>
+              {!result.founder && (
+                <span
+                  className="flex gap-1 items-center mt-0.5 text-[10px] text-muted-foreground"
+                  title="Not a founder: daily quests give X-Ray tickets"
+                >
+                  No founder ·
+                  <img
+                    src={xrayIcon}
+                    alt=""
+                    className="size-3"
+                  />
+                  {summary?.xrayLeft ?? 0} left
+                </span>
+              )}
+            </div>
+
+            <div className="flex flex-wrap gap-1 justify-center">
               {alerts.map((alert) => {
                 const done = claimed.has(alert.alertId)
                 const zone = alert.mission.ui.mission.zone
@@ -546,7 +694,7 @@ function AccountRow({
                   <span
                     key={alert.alertId}
                     className={cn(
-                      'border flex font-bold items-center justify-center rounded size-5 text-[10px] uppercase',
+                      'border flex font-bold items-center justify-center rounded size-6 text-xs uppercase',
                       done
                         ? 'bg-green-500/20 border-green-500 text-green-500'
                         : 'border-[color:var(--zone-color)] text-[color:var(--zone-color)]',
@@ -554,61 +702,34 @@ function AccountRow({
                     style={{ '--zone-color': zone.color } as CSSProperties}
                     title={`⚡${alert.mission.ui.powerLevel} · ${alert.quantity} V-Bucks · ${done ? 'done' : 'not done'}`}
                   >
-                    {done ? <CheckIcon className="size-3.5" /> : zone.letter}
+                    {done ? <CheckIcon className="size-4" /> : zone.letter}
                   </span>
                 )
               })}
-            </span>
-            <span className="flex gap-1 items-center shrink-0">
+              {quests.length > 0 && alerts.length > 0 && (
+                <span className="bg-border mx-0.5 w-px" />
+              )}
               {quests.map((quest) => (
                 <span
                   key={quest.questId}
                   className={cn(
-                    'inline-block rounded-full size-2.5',
+                    'border flex items-center justify-center rounded-full size-6',
                     quest.state === 'claimed'
-                      ? 'bg-green-500'
-                      : 'border border-muted-foreground/60',
+                      ? 'bg-green-500/20 border-green-500 text-green-500'
+                      : 'border-muted-foreground/40 text-muted-foreground',
                   )}
                   title={`${quest.name} · ${quest.state === 'claimed' ? 'done' : 'not done'}`}
-                />
+                >
+                  {quest.state === 'claimed' ? (
+                    <CheckIcon className="size-4" />
+                  ) : (
+                    <span className="text-[9px]">D</span>
+                  )}
+                </span>
               ))}
-            </span>
-            <span className="flex-1" />
-            {summary && (
-              <span className="flex gap-2 items-center shrink-0">
-                <Amount
-                  icon={vbucksIcon}
-                  value={summary.vbucksDone}
-                  className="text-green-500"
-                />
-                <span className="text-muted-foreground">/</span>
-                <Amount
-                  icon={vbucksIcon}
-                  value={summary.vbucksLeft}
-                />
-                {summary.xrayLeft > 0 && (
-                  <Amount
-                    icon={xrayIcon}
-                    value={summary.xrayLeft}
-                  />
-                )}
-              </span>
-            )}
+            </div>
           </>
         )}
-
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          className="h-6 px-1.5"
-          onClick={onCheck}
-          disabled={isChecking}
-          title="Reload this account"
-          aria-label="Reload this account"
-        >
-          <UpdateIcon className={cn('size-3.5', isChecking && 'animate-spin')} />
-        </Button>
       </div>
     )
   }
