@@ -267,6 +267,7 @@ function SortableSection({ section }: { section: SidebarSection }) {
   const labels: Record<SidebarSection, string> = {
     currentAlerts: t('general:go-to-current-alerts'),
     stwOperations: t('stw-operations.title'),
+    explorerProfiles: t('explorer-profiles.title'),
     accountManagement: t('account-management.title'),
     gamesLauncher: t('games-launcher.title'),
     advancedMode: t('advanced-mode.title'),
