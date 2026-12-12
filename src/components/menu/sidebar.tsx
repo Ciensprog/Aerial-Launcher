@@ -639,6 +639,21 @@ export function SidebarMenu({
                     </Link>
                   </li>
                 )}
+                {getMenuOptionVisibility('keyboardBindings') && (
+                  <li className="item">
+                    <Link
+                      to="/advanced-mode/keyboard-bindings"
+                      className={currentClassNameHover}
+                      activeProps={{
+                        className: cn(activeClassName),
+                      }}
+                      onClick={goToPage}
+                      onAuxClick={whatIsThis()}
+                    >
+                      {t('advanced-mode.options.keyboard-bindings')}
+                    </Link>
+                  </li>
+                )}
               </ul>
             </div>
           </>

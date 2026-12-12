@@ -461,6 +461,19 @@ function AdvancedModeSection() {
             onCheckedChange={updateMenuOption('accountInspector')}
           />
         </div>
+        <div className="item">
+          <Label
+            className="title"
+            htmlFor="keyboard-bindings"
+          >
+            {t('advanced-mode.options.keyboard-bindings')}
+          </Label>
+          <Switch
+            id="keyboard-bindings"
+            checked={getMenuOptionVisibility('keyboardBindings')}
+            onCheckedChange={updateMenuOption('keyboardBindings')}
+          />
+        </div>
       </div>
     </div>
   )

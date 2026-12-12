@@ -37,6 +37,7 @@
     "options": {
       "matchmaking-track": "Emparejamiento",
       "world-info": "Archivos World Info",
+      "keyboard-bindings": "Atajos de teclado",
       "account-inspector": "Inspector de Cuentas"
     }
   },

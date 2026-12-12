@@ -37,6 +37,7 @@
     "options": {
       "matchmaking-track": "Rastreamento de Partidas",
       "world-info": "Informações do Mundo",
+      "keyboard-bindings": "Atalhos de teclado",
       "account-inspector": "Inspetor de Contas"
     }
   },

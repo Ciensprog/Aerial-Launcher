@@ -37,6 +37,7 @@
     "options": {
       "matchmaking-track": "Слежение Матчмейкинга",
       "world-info": "World Info",
+      "keyboard-bindings": "Горячие клавиши",
       "account-inspector": "Инспектор аккаунтов"
     }
   },

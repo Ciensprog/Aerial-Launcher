@@ -89,6 +89,7 @@ export const customizableMenuSettingsSchema = z
     matchmakingTrack: z.boolean().default(true),
     worldInfo: z.boolean().default(true),
     accountInspector: z.boolean().default(true),
+    keyboardBindings: z.boolean().default(true),
 
     myAccounts: z.boolean().default(true),
     showTotalAccounts: z.boolean().default(true),

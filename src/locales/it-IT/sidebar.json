@@ -37,6 +37,7 @@
     "options": {
       "matchmaking-track": "Traccia Matchmaking",
       "world-info": "World Info",
+      "keyboard-bindings": "Scorciatoie da tastiera",
       "account-inspector": "Ispettore Account"
     }
   },

@@ -37,6 +37,7 @@
     "options": {
       "matchmaking-track": "匹配追踪",
       "world-info": "世界信息",
+      "keyboard-bindings": "键盘快捷键",
       "account-inspector": "账号检查器"
     }
   },

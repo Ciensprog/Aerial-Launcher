@@ -21,6 +21,7 @@ import { Route as AccountManagementRedeemCodesRouteRouteImport } from './routes/
 import { Route as AccountManagementVbucksInformationRouteRouteImport } from './routes/account-management/vbucks-information/route'
 import { Route as AccountsRemoveRouteRouteImport } from './routes/accounts/remove/route'
 import { Route as AdvancedModeAccountInspectorRouteRouteImport } from './routes/advanced-mode/account-inspector/route'
+import { Route as AdvancedModeKeyboardBindingsRouteRouteImport } from './routes/advanced-mode/keyboard-bindings/route'
 import { Route as AdvancedModeMatchmakingTrackRouteRouteImport } from './routes/advanced-mode/matchmaking-track/route'
 import { Route as AdvancedModeWorldInfoRouteRouteImport } from './routes/advanced-mode/world-info/route'
 import { Route as InformationCreditsRouteRouteImport } from './routes/information/credits/route'
@@ -103,6 +104,12 @@ const AdvancedModeAccountInspectorRouteRoute =
   AdvancedModeAccountInspectorRouteRouteImport.update({
     id: '/advanced-mode/account-inspector',
     path: '/advanced-mode/account-inspector',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const AdvancedModeKeyboardBindingsRouteRoute =
+  AdvancedModeKeyboardBindingsRouteRouteImport.update({
+    id: '/advanced-mode/keyboard-bindings',
+    path: '/advanced-mode/keyboard-bindings',
     getParentRoute: () => rootRouteImport,
   } as any)
 const AdvancedModeMatchmakingTrackRouteRoute =
@@ -211,6 +218,7 @@ export interface FileRoutesByFullPath {
   '/account-management/vbucks-information': typeof AccountManagementVbucksInformationRouteRoute
   '/accounts/remove': typeof AccountsRemoveRouteRoute
   '/advanced-mode/account-inspector': typeof AdvancedModeAccountInspectorRouteRoute
+  '/advanced-mode/keyboard-bindings': typeof AdvancedModeKeyboardBindingsRouteRoute
   '/advanced-mode/matchmaking-track': typeof AdvancedModeMatchmakingTrackRouteRoute
   '/advanced-mode/world-info': typeof AdvancedModeWorldInfoRouteRoute
   '/information/credits': typeof InformationCreditsRouteRoute
@@ -241,6 +249,7 @@ export interface FileRoutesByTo {
   '/account-management/vbucks-information': typeof AccountManagementVbucksInformationRouteRoute
   '/accounts/remove': typeof AccountsRemoveRouteRoute
   '/advanced-mode/account-inspector': typeof AdvancedModeAccountInspectorRouteRoute
+  '/advanced-mode/keyboard-bindings': typeof AdvancedModeKeyboardBindingsRouteRoute
   '/advanced-mode/matchmaking-track': typeof AdvancedModeMatchmakingTrackRouteRoute
   '/advanced-mode/world-info': typeof AdvancedModeWorldInfoRouteRoute
   '/information/credits': typeof InformationCreditsRouteRoute
@@ -272,6 +281,7 @@ export interface FileRoutesById {
   '/account-management/vbucks-information': typeof AccountManagementVbucksInformationRouteRoute
   '/accounts/remove': typeof AccountsRemoveRouteRoute
   '/advanced-mode/account-inspector': typeof AdvancedModeAccountInspectorRouteRoute
+  '/advanced-mode/keyboard-bindings': typeof AdvancedModeKeyboardBindingsRouteRoute
   '/advanced-mode/matchmaking-track': typeof AdvancedModeMatchmakingTrackRouteRoute
   '/advanced-mode/world-info': typeof AdvancedModeWorldInfoRouteRoute
   '/information/credits': typeof InformationCreditsRouteRoute
@@ -304,6 +314,7 @@ export interface FileRouteTypes {
     | '/account-management/vbucks-information'
     | '/accounts/remove'
     | '/advanced-mode/account-inspector'
+    | '/advanced-mode/keyboard-bindings'
     | '/advanced-mode/matchmaking-track'
     | '/advanced-mode/world-info'
     | '/information/credits'
@@ -334,6 +345,7 @@ export interface FileRouteTypes {
     | '/account-management/vbucks-information'
     | '/accounts/remove'
     | '/advanced-mode/account-inspector'
+    | '/advanced-mode/keyboard-bindings'
     | '/advanced-mode/matchmaking-track'
     | '/advanced-mode/world-info'
     | '/information/credits'
@@ -364,6 +376,7 @@ export interface FileRouteTypes {
     | '/account-management/vbucks-information'
     | '/accounts/remove'
     | '/advanced-mode/account-inspector'
+    | '/advanced-mode/keyboard-bindings'
     | '/advanced-mode/matchmaking-track'
     | '/advanced-mode/world-info'
     | '/information/credits'
@@ -395,6 +408,7 @@ export interface RootRouteChildren {
   AccountManagementVbucksInformationRouteRoute: typeof AccountManagementVbucksInformationRouteRoute
   AccountsRemoveRouteRoute: typeof AccountsRemoveRouteRoute
   AdvancedModeAccountInspectorRouteRoute: typeof AdvancedModeAccountInspectorRouteRoute
+  AdvancedModeKeyboardBindingsRouteRoute: typeof AdvancedModeKeyboardBindingsRouteRoute
   AdvancedModeMatchmakingTrackRouteRoute: typeof AdvancedModeMatchmakingTrackRouteRoute
   AdvancedModeWorldInfoRouteRoute: typeof AdvancedModeWorldInfoRouteRoute
   InformationCreditsRouteRoute: typeof InformationCreditsRouteRoute
@@ -497,6 +511,13 @@ declare module '@tanstack/react-router' {
       path: '/advanced-mode/account-inspector'
       fullPath: '/advanced-mode/account-inspector'
       preLoaderRoute: typeof AdvancedModeAccountInspectorRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/advanced-mode/keyboard-bindings': {
+      id: '/advanced-mode/keyboard-bindings'
+      path: '/advanced-mode/keyboard-bindings'
+      fullPath: '/advanced-mode/keyboard-bindings'
+      preLoaderRoute: typeof AdvancedModeKeyboardBindingsRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/advanced-mode/matchmaking-track': {
@@ -633,6 +654,8 @@ const rootRouteChildren: RootRouteChildren = {
   AccountsRemoveRouteRoute: AccountsRemoveRouteRoute,
   AdvancedModeAccountInspectorRouteRoute:
     AdvancedModeAccountInspectorRouteRoute,
+  AdvancedModeKeyboardBindingsRouteRoute:
+    AdvancedModeKeyboardBindingsRouteRoute,
   AdvancedModeMatchmakingTrackRouteRoute:
     AdvancedModeMatchmakingTrackRouteRoute,
   AdvancedModeWorldInfoRouteRoute: AdvancedModeWorldInfoRouteRoute,

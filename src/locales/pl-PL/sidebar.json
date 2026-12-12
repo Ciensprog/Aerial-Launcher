@@ -37,6 +37,7 @@
     "options": {
       "matchmaking-track": "Ścieżka matchmakingowa",
       "world-info": "Informacje o świecie",
+      "keyboard-bindings": "Skróty klawiszowe",
       "account-inspector": "Inspektor Kont"
     }
   },

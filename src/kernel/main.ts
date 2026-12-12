@@ -59,6 +59,7 @@ import { EULATracking } from './core/eula-tracking'
 import { FriendsManagement } from './core/friends'
 import { DeviceAuthCheck } from './core/device-auth-check'
 import { VBucksGrind } from './core/vbucks-grind'
+import { KeyboardBindings } from './core/keyboard-bindings'
 import { ExplorerProfiles, type BrowserId } from './core/explorer-profiles'
 import { FortniteLauncher } from './core/launcher'
 import { GamesLauncher } from './core/games-launcher'
@@ -107,6 +108,19 @@ import {
   type BuyOfferPayload,
   type LlamaOpenSettings,
 } from './core/stw-shop'
+
+ipcMain.handle('keyboard-bindings:get', () => KeyboardBindings.load())
+ipcMain.handle('keyboard-bindings:save', (_, config) =>
+  KeyboardBindings.save(config),
+)
+ipcMain.handle('keyboard-bindings:pause', (_, paused: boolean) => {
+  KeyboardBindings.setPaused(Boolean(paused))
+})
+ipcMain.handle('keyboard-bindings:test', async (_, id: string) => {
+  await KeyboardBindings.fire(`${id}`)
+
+  return KeyboardBindings.getState()
+})
 
 ipcMain.handle(
   'vbucks-grind:check',
@@ -443,6 +457,9 @@ const gotTheLock = app.requestSingleInstanceLock()
 
       // Persistent solo-kick helper: ready as soon as accounts are known
       HelperManager.start().catch(() => {})
+
+      // Global keyboard shortcuts (Advanced Mode > Keyboard Binding)
+      KeyboardBindings.load()
     })
 
     ipcMain.on(ElectronAPIEventKeys.RequestSettings, async () => {
@@ -1288,6 +1305,7 @@ const gotTheLock = app.requestSingleInstanceLock()
   
   app.on('before-quit', () => {
     void CustomStatus.stopAll()
+    KeyboardBindings.unregisterAll()
   })
 
   app.on('activate', async () => {

@@ -39,6 +39,7 @@
     "options": {
       "matchmaking-track": "Matchmaking Track",
       "world-info": "World Info",
+      "keyboard-bindings": "Keyboard Binding",
       "account-inspector": "Account Inspector"
     }
   },
