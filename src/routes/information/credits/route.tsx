@@ -162,6 +162,12 @@ const history: Record<'Ciensprog' | 'kuda' | 'Vz', Array<HistoryGroup>> = {
         ['Dec 12', 'Fixes for the Alerts Overview crash and the sidebar badges'],
       ],
     },
+    {
+      version: 'v1.14.4 (December 2026)',
+      items: [
+        ['Dec 13', 'Fix for the crash when opening Filters on Alerts Overview'],
+      ],
+    },
   ],
   Vz: [
     {
