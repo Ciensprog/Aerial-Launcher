@@ -1,3 +1,4 @@
+import { useCallback } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 
 import {
@@ -42,21 +43,33 @@ export function useAlertsOverviewFiltersData() {
 }
 
 export function useAlertsOverviewFiltersActions() {
+  // Select the store actions only and build the wrappers outside the
+  // selector: creating them inside useShallow made a new snapshot on every
+  // read and React looped ("Maximum update depth exceeded") as soon as the
+  // Filters sheet mounted AlertFilters / ResetFiltersButton.
   const { initPagination } = useAlertsOverviewPaginationInit()
-  const { resetFilters, toggleFilterKeys, toggleGroup } =
-    useAlertsOverviewFiltersStore(
-      useShallow((state) => ({
-        resetFilters: () => {
-          initPagination([])
-          state.resetFilters()
-        },
-        toggleFilterKeys: (keys: FilterKeys) => (ids: Array<string>) => {
-          initPagination([])
-          state.toggleFilterKeys(keys)(ids)
-        },
-        toggleGroup: state.toggleGroup,
-      }))
-    )
+  const storeResetFilters = useAlertsOverviewFiltersStore(
+    (state) => state.resetFilters
+  )
+  const storeToggleFilterKeys = useAlertsOverviewFiltersStore(
+    (state) => state.toggleFilterKeys
+  )
+  const toggleGroup = useAlertsOverviewFiltersStore(
+    (state) => state.toggleGroup
+  )
+
+  const resetFilters = useCallback(() => {
+    initPagination([])
+    storeResetFilters()
+  }, [initPagination, storeResetFilters])
+
+  const toggleFilterKeys = useCallback(
+    (keys: FilterKeys) => (ids: Array<string>) => {
+      initPagination([])
+      storeToggleFilterKeys(keys)(ids)
+    },
+    [initPagination, storeToggleFilterKeys]
+  )
 
   return {
     resetFilters,
