@@ -50,6 +50,37 @@ const KICK_DEDUPE_WINDOW_MS = 120_000
 export class Party {
   private static _kickHandledUntil = new Map<string, number>()
 
+  static async kickPartyMembersBulk(
+    selectedAccounts: AccountDataList,
+    accounts: AccountDataList,
+    claimState: boolean,
+  ) {
+    const handledAccountIds = new Set<string>()
+    let total = 0
+
+    for (const selectedAccount of selectedAccounts) {
+      if (handledAccountIds.has(selectedAccount.accountId)) {
+        continue
+      }
+
+      total += await Party.kickPartyMembers(
+        selectedAccount,
+        accounts,
+        claimState,
+        {
+          force: true,
+          silent: true,
+          handledAccountIds,
+        },
+      )
+    }
+
+    MainWindow.instance.webContents.send(
+      ElectronAPIEventKeys.PartyKickActionNotification,
+      total,
+    )
+  }
+
   static async kickPartyMembers(
     selectedAccount: AccountData,
     accounts: AccountDataList,
@@ -57,6 +88,8 @@ export class Party {
     config?: Partial<{
       force: boolean
       useGlobalNotification: boolean
+      silent: boolean
+      handledAccountIds: Set<string>
       /**
        * Auto-Kick: several registered accounts in the same mission detect
        * the end at the same time and all call this. Only the first call
@@ -64,7 +97,7 @@ export class Party {
        */
       dedupe: boolean
     }>,
-  ) {
+  ): Promise<number> {
     const kickNotification = config?.useGlobalNotification
       ? ElectronAPIEventKeys.PartyKickActionGlobalNotification
       : ElectronAPIEventKeys.PartyKickActionNotification
@@ -74,8 +107,10 @@ export class Party {
         await Authentication.verifyAccessToken(selectedAccount)
 
       if (!accessToken) {
-        MainWindow.instance.webContents.send(kickNotification, 0)
-        return
+        if (!config?.silent) {
+          MainWindow.instance.webContents.send(kickNotification, 0)
+        }
+        return 0
       }
 
       const result = await fetchParty({
@@ -90,6 +125,13 @@ export class Party {
 
         rememberBuildId(party)
 
+        if (config?.handledAccountIds) {
+          config.handledAccountIds.add(selectedAccount.accountId)
+          for (const accountId of memberListId) {
+            config.handledAccountIds.add(accountId)
+          }
+        }
+
         if (config?.dedupe) {
           const now = Date.now()
           const alreadyHandled = [selectedAccount.accountId, ...memberListId]
@@ -99,7 +141,7 @@ export class Party {
             console.log(
               `[Party][Kick] ${selectedAccount.displayName}: party already being handled by another Auto-Kick account; skipping.`,
             )
-            return
+            return 0
           }
 
           // Check-and-mark happens in the same tick (no await in between),
@@ -263,9 +305,11 @@ export class Party {
           )
         }
 
-        MainWindow.instance.webContents.send(kickNotification, total)
+        if (!config?.silent) {
+          MainWindow.instance.webContents.send(kickNotification, total)
+        }
 
-        return
+        return total
       }
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (error: any) {
@@ -275,7 +319,10 @@ export class Party {
       )
     }
 
-    MainWindow.instance.webContents.send(kickNotification, 0)
+    if (!config?.silent) {
+      MainWindow.instance.webContents.send(kickNotification, 0)
+    }
+    return 0
   }
 
   static async leaveParty(

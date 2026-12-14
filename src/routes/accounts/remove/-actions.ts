@@ -23,6 +23,7 @@ import {
   useClaimRewardsSelectorStore,
   useKickAllPartySelectorStore,
   useLeavePartySelectorStore,
+  usePartyActionsStore,
 } from '../../../state/stw-operations/party'
 import { useSaveQuestsStore } from '../../../state/stw-operations/save-quests'
 import { useXPBoostsFormStore } from '../../../state/stw-operations/xpboosts/forms/consume-personal'
@@ -55,8 +56,45 @@ function useClearForms() {
       updateAccounts: state.updateAccounts,
     }))
   )
+  const partyKickForm = usePartyActionsStore(
+    useShallow((state) => ({
+      accounts: state.sections.kick.accounts,
+      updateAccounts: (accounts: Array<string>) =>
+        state.updateAccounts('kick', accounts),
+    }))
+  )
+  const partyClaimForm = usePartyActionsStore(
+    useShallow((state) => ({
+      accounts: state.sections.claim.accounts,
+      updateAccounts: (accounts: Array<string>) =>
+        state.updateAccounts('claim', accounts),
+    }))
+  )
+  const partyLeaveForm = usePartyActionsStore(
+    useShallow((state) => ({
+      accounts: state.sections.leaveParty.accounts,
+      updateAccounts: (accounts: Array<string>) =>
+        state.updateAccounts('leaveParty', accounts),
+    }))
+  )
+  const partyLeaveMissionForm = usePartyActionsStore(
+    useShallow((state) => ({
+      accounts: state.sections.leaveMission.accounts,
+      updateAccounts: (accounts: Array<string>) =>
+        state.updateAccounts('leaveMission', accounts),
+    }))
+  )
 
-  return [homebaseNameForm, saveQuestsForm, dailyQuestsForm, xpBoostsForm]
+  return [
+    homebaseNameForm,
+    saveQuestsForm,
+    dailyQuestsForm,
+    xpBoostsForm,
+    partyKickForm,
+    partyClaimForm,
+    partyLeaveForm,
+    partyLeaveMissionForm,
+  ]
 }
 
 function useClearPartySelectors() {

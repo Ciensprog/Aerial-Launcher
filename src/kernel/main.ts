@@ -770,10 +770,19 @@ const gotTheLock = app.requestSingleInstanceLock()
       ElectronAPIEventKeys.PartyKickAction,
       async (
         _,
-        selectedAccount: AccountData,
+        selectedAccount: AccountData | AccountDataList,
         accounts: AccountDataList,
         claimState: boolean,
       ) => {
+        if (Array.isArray(selectedAccount)) {
+          await Party.kickPartyMembersBulk(
+            selectedAccount,
+            accounts,
+            claimState,
+          )
+          return
+        }
+
         await Party.kickPartyMembers(
           selectedAccount,
           accounts,
