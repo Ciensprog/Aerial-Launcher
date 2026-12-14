@@ -28,6 +28,7 @@
     "title": "Account Management",
     "options": {
       "vbucks-information": "V-Bucks Information",
+      "xp-tracker": "XP Tracker",
       "friends-management": "Friends Management",
       "redeem-codes": "Redeem Codes",
       "devices-auth": "Devices Auth",

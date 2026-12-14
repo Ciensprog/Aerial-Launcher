@@ -19,6 +19,7 @@ import { Route as AccountManagementEulaRouteRouteImport } from './routes/account
 import { Route as AccountManagementFriendsManagementRouteRouteImport } from './routes/account-management/friends-management/route'
 import { Route as AccountManagementRedeemCodesRouteRouteImport } from './routes/account-management/redeem-codes/route'
 import { Route as AccountManagementVbucksInformationRouteRouteImport } from './routes/account-management/vbucks-information/route'
+import { Route as AccountManagementXpTrackerRouteRouteImport } from './routes/account-management/xp-tracker/route'
 import { Route as AccountsRemoveRouteRouteImport } from './routes/accounts/remove/route'
 import { Route as AdvancedModeAccountInspectorRouteRouteImport } from './routes/advanced-mode/account-inspector/route'
 import { Route as AdvancedModeKeyboardBindingsRouteRouteImport } from './routes/advanced-mode/keyboard-bindings/route'
@@ -93,6 +94,12 @@ const AccountManagementVbucksInformationRouteRoute =
   AccountManagementVbucksInformationRouteRouteImport.update({
     id: '/account-management/vbucks-information',
     path: '/account-management/vbucks-information',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const AccountManagementXpTrackerRouteRoute =
+  AccountManagementXpTrackerRouteRouteImport.update({
+    id: '/account-management/xp-tracker',
+    path: '/account-management/xp-tracker',
     getParentRoute: () => rootRouteImport,
   } as any)
 const AccountsRemoveRouteRoute = AccountsRemoveRouteRouteImport.update({
@@ -216,6 +223,7 @@ export interface FileRoutesByFullPath {
   '/account-management/friends-management': typeof AccountManagementFriendsManagementRouteRoute
   '/account-management/redeem-codes': typeof AccountManagementRedeemCodesRouteRoute
   '/account-management/vbucks-information': typeof AccountManagementVbucksInformationRouteRoute
+  '/account-management/xp-tracker': typeof AccountManagementXpTrackerRouteRoute
   '/accounts/remove': typeof AccountsRemoveRouteRoute
   '/advanced-mode/account-inspector': typeof AdvancedModeAccountInspectorRouteRoute
   '/advanced-mode/keyboard-bindings': typeof AdvancedModeKeyboardBindingsRouteRoute
@@ -247,6 +255,7 @@ export interface FileRoutesByTo {
   '/account-management/friends-management': typeof AccountManagementFriendsManagementRouteRoute
   '/account-management/redeem-codes': typeof AccountManagementRedeemCodesRouteRoute
   '/account-management/vbucks-information': typeof AccountManagementVbucksInformationRouteRoute
+  '/account-management/xp-tracker': typeof AccountManagementXpTrackerRouteRoute
   '/accounts/remove': typeof AccountsRemoveRouteRoute
   '/advanced-mode/account-inspector': typeof AdvancedModeAccountInspectorRouteRoute
   '/advanced-mode/keyboard-bindings': typeof AdvancedModeKeyboardBindingsRouteRoute
@@ -279,6 +288,7 @@ export interface FileRoutesById {
   '/account-management/friends-management': typeof AccountManagementFriendsManagementRouteRoute
   '/account-management/redeem-codes': typeof AccountManagementRedeemCodesRouteRoute
   '/account-management/vbucks-information': typeof AccountManagementVbucksInformationRouteRoute
+  '/account-management/xp-tracker': typeof AccountManagementXpTrackerRouteRoute
   '/accounts/remove': typeof AccountsRemoveRouteRoute
   '/advanced-mode/account-inspector': typeof AdvancedModeAccountInspectorRouteRoute
   '/advanced-mode/keyboard-bindings': typeof AdvancedModeKeyboardBindingsRouteRoute
@@ -312,6 +322,7 @@ export interface FileRouteTypes {
     | '/account-management/friends-management'
     | '/account-management/redeem-codes'
     | '/account-management/vbucks-information'
+    | '/account-management/xp-tracker'
     | '/accounts/remove'
     | '/advanced-mode/account-inspector'
     | '/advanced-mode/keyboard-bindings'
@@ -343,6 +354,7 @@ export interface FileRouteTypes {
     | '/account-management/friends-management'
     | '/account-management/redeem-codes'
     | '/account-management/vbucks-information'
+    | '/account-management/xp-tracker'
     | '/accounts/remove'
     | '/advanced-mode/account-inspector'
     | '/advanced-mode/keyboard-bindings'
@@ -374,6 +386,7 @@ export interface FileRouteTypes {
     | '/account-management/friends-management'
     | '/account-management/redeem-codes'
     | '/account-management/vbucks-information'
+    | '/account-management/xp-tracker'
     | '/accounts/remove'
     | '/advanced-mode/account-inspector'
     | '/advanced-mode/keyboard-bindings'
@@ -406,6 +419,7 @@ export interface RootRouteChildren {
   AccountManagementFriendsManagementRouteRoute: typeof AccountManagementFriendsManagementRouteRoute
   AccountManagementRedeemCodesRouteRoute: typeof AccountManagementRedeemCodesRouteRoute
   AccountManagementVbucksInformationRouteRoute: typeof AccountManagementVbucksInformationRouteRoute
+  AccountManagementXpTrackerRouteRoute: typeof AccountManagementXpTrackerRouteRoute
   AccountsRemoveRouteRoute: typeof AccountsRemoveRouteRoute
   AdvancedModeAccountInspectorRouteRoute: typeof AdvancedModeAccountInspectorRouteRoute
   AdvancedModeKeyboardBindingsRouteRoute: typeof AdvancedModeKeyboardBindingsRouteRoute
@@ -497,6 +511,13 @@ declare module '@tanstack/react-router' {
       path: '/account-management/vbucks-information'
       fullPath: '/account-management/vbucks-information'
       preLoaderRoute: typeof AccountManagementVbucksInformationRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/account-management/xp-tracker': {
+      id: '/account-management/xp-tracker'
+      path: '/account-management/xp-tracker'
+      fullPath: '/account-management/xp-tracker'
+      preLoaderRoute: typeof AccountManagementXpTrackerRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/accounts/remove': {
@@ -651,6 +672,7 @@ const rootRouteChildren: RootRouteChildren = {
     AccountManagementRedeemCodesRouteRoute,
   AccountManagementVbucksInformationRouteRoute:
     AccountManagementVbucksInformationRouteRoute,
+  AccountManagementXpTrackerRouteRoute: AccountManagementXpTrackerRouteRoute,
   AccountsRemoveRouteRoute: AccountsRemoveRouteRoute,
   AdvancedModeAccountInspectorRouteRoute:
     AdvancedModeAccountInspectorRouteRoute,

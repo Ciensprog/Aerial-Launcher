@@ -27,6 +27,7 @@
     "title": "账户管理",
     "options": {
       "vbucks-information": "V币信息",
+      "xp-tracker": "XP Tracker",
       "redeem-codes": "兑换码",
       "devices-auth": "设备授权",
       "epic-settings": "Epic 游戏设置"

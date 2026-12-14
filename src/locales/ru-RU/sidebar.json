@@ -27,6 +27,7 @@
     "title": "Управление Аккаунтом",
     "options": {
       "vbucks-information": "Информацию о В-баксах",
+      "xp-tracker": "XP Tracker",
       "redeem-codes": "Активация Кодов",
       "devices-auth": "Аутентификация Устройств",
       "epic-settings": "Настройки Epic Games"
