@@ -5,6 +5,23 @@ import { create } from 'zustand'
 
 import { localeCompareForSorting } from '../../lib/utils'
 
+export type PartyActionKey = 'kick' | 'claim' | 'leaveParty' | 'leaveMission'
+
+export type PartyActionSectionState = {
+  accounts: Array<string>
+  tags: Array<string>
+  claimState: boolean
+}
+
+export type PartyActionsState = {
+  sections: Record<PartyActionKey, PartyActionSectionState>
+
+  updateAccounts: (key: PartyActionKey, accounts: Array<string>) => void
+  updateTags: (key: PartyActionKey, tags: Array<string>) => void
+  changeClaimState: (key: PartyActionKey, claimState: boolean) => void
+  removeAccountFromAll: (accountId: string) => void
+}
+
 export type PartyCommonSelectorState = {
   value: Array<ComboboxOption>
 
@@ -45,6 +62,56 @@ export type PartyInviteTagsState = {
 
   syncInviteTags: (inviteTags: InviteTagsRecord) => void
 }
+
+const defaultPartyActionSection = (): PartyActionSectionState => ({
+  accounts: [],
+  tags: [],
+  claimState: false,
+})
+
+export const usePartyActionsStore = create<PartyActionsState>()((set) => ({
+  sections: {
+    kick: defaultPartyActionSection(),
+    claim: defaultPartyActionSection(),
+    leaveParty: defaultPartyActionSection(),
+    leaveMission: defaultPartyActionSection(),
+  },
+
+  updateAccounts: (key, accounts) =>
+    set((state) => ({
+      sections: {
+        ...state.sections,
+        [key]: { ...state.sections[key], accounts },
+      },
+    })),
+  updateTags: (key, tags) =>
+    set((state) => ({
+      sections: {
+        ...state.sections,
+        [key]: { ...state.sections[key], tags },
+      },
+    })),
+  changeClaimState: (key, claimState) =>
+    set((state) => ({
+      sections: {
+        ...state.sections,
+        [key]: { ...state.sections[key], claimState },
+      },
+    })),
+  removeAccountFromAll: (accountId) =>
+    set((state) => {
+      const next = { ...state.sections }
+      ;(Object.keys(next) as Array<PartyActionKey>).forEach((key) => {
+        if (next[key].accounts.includes(accountId)) {
+          next[key] = {
+            ...next[key],
+            accounts: next[key].accounts.filter((id) => id !== accountId),
+          }
+        }
+      })
+      return { sections: next }
+    }),
+}))
 
 export const useClaimRewardsSelectorStore =
   create<PartyCommonSelectorState>()((set) => ({

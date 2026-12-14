@@ -15,7 +15,7 @@ export function claimRewards(selectedAccounts: AccountDataList) {
 }
 
 export function kickPartyMembers(
-  selectedAccount: AccountData,
+  selectedAccount: AccountData | AccountDataList,
   accounts: AccountDataList,
   claimState: boolean,
 ) {

@@ -19,11 +19,8 @@ import {
 } from '../../../components/ui/breadcrumb'
 // import { Button } from '../../../components/ui/button'
 
-import { KickAllPartyCard } from './-kick-all-party'
-import { ClaimRewardsCard } from './-claim-rewards'
 import { InviteCard } from './-invite'
-import { LeaveMissionCard } from './-leave-mission'
-import { LeavePartyCard } from './-leave-party'
+import { PartyActionsGrid } from './-party-actions'
 
 import { useClaimedRewardsNotifications } from './-hooks'
 
@@ -57,14 +54,9 @@ export function RouteComponent() {
       </Breadcrumb>
 
       <div className="flex flex-grow">
-        <div className="flex items-center justify-center w-full">
-          <div className="flex flex-col items-center space-y-5 w-full">
-            <KickAllPartyCard />
-            <div className="flex flex-wrap gap-5 items-center justify-center">
-              <ClaimRewardsCard />
-              <LeavePartyCard />
-              <LeaveMissionCard />
-            </div>
+        <div className="flex items-start justify-center w-full">
+          <div className="flex flex-col items-center max-w-4xl space-y-5 w-full">
+            <PartyActionsGrid />
 
             <InviteCard />
 

@@ -15,7 +15,7 @@
     "description": "The leader kicks everyone out of the mission and then leaves too, through the Helper account (if one is set)."
   },
   "claim": {
-    "title": "Claim rewards after leaving mission",
+    "title": "Claim rewards",
     "form": {
       "submit-button": "Claim Rewards"
     },
