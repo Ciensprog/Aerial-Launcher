@@ -125,40 +125,54 @@ export const Route = createRoute({
   },
 })
 
+function formatCompactXp(value: number): string {
+  if (value >= 1_000_000) {
+    const millions = value / 1_000_000
+    return `${Number.isInteger(millions) ? millions : millions.toFixed(1)}M`
+  }
+
+  if (value >= 1_000) {
+    return `${Math.round(value / 1_000)}k`
+  }
+
+  return `${value}`
+}
+
 function XpBarRow({
   label,
   xp,
   limit,
-  resetText,
 }: {
   label: string
   xp: number
   limit: number
-  resetText: string
 }) {
   const clamped = Math.max(0, xp)
   const percent = Math.min(100, Math.round((clamped / limit) * 100))
   const isComplete = clamped >= limit
 
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-1">
       <div className="flex gap-2 items-center justify-between text-xs">
         <span className="font-medium truncate">{label}</span>
-        <span className="flex gap-1 items-center shrink-0 tabular-nums text-muted-foreground">
+        <span
+          className="flex gap-1 items-center shrink-0 tabular-nums text-[11px] text-muted-foreground"
+          title={`${clamped.toLocaleString()} / ${limit.toLocaleString()} XP`}
+        >
           <img
             src={images.brxp}
             alt=""
             className="size-3.5"
           />
           <span className={cn(isComplete && 'font-medium text-green-500')}>
-            {clamped.toLocaleString()}
+            {formatCompactXp(clamped)}
           </span>
-          <span>/ {limit.toLocaleString()}</span>
+          <span>/ {formatCompactXp(limit)}</span>
           <span>({percent}%)</span>
           {isComplete && <CheckIcon className="size-3.5 text-green-500" />}
         </span>
       </div>
-      <div className="bg-muted h-2 overflow-hidden rounded-full w-full">
+      <div className="bg-muted h-1.5 overflow-hidden rounded-full w-full">
         <div
           className={cn(
             'h-full rounded-full transition-all',
@@ -167,7 +181,6 @@ function XpBarRow({
           style={{ width: `${percent}%` }}
         />
       </div>
-      <p className="text-[11px] text-muted-foreground">Resets {resetText}</p>
     </div>
   )
 }
@@ -258,15 +271,20 @@ function Content() {
   return (
     <>
       <div className="flex flex-grow mb-10">
-        <div className="flex flex-col gap-4 items-center w-full">
+        <div
+          className={cn(
+            'flex flex-col gap-4 items-center w-full',
+            checkedAccounts.length === 0 && 'justify-center',
+          )}
+        >
           <Card
-            className="max-w-2xl w-full"
+            className="max-w-lg w-full"
             id="xp-tracker-selector-card"
           >
             <CardHeader className="border-b">
-              <CardTitle className="text-lg">XP Tracker</CardTitle>
               <CardDescription>
-                Check season level and weekly XP progress across all modes.
+                Check season level and weekly XP progress for the selected
+                accounts.
               </CardDescription>
             </CardHeader>
             <CardContent className="grid gap-4 pt-6">
@@ -302,93 +320,96 @@ function Content() {
           </Card>
 
           {checkedAccounts.length > 0 && (
-            <div className="gap-4 grid grid-cols-1 max-w-2xl w-full xl:grid-cols-2 xl:max-w-6xl">
-              {checkedAccounts.map((account) => {
-                const data = results[account.accountId]
-                const isReloading = reloadingIds.includes(account.accountId)
-                const accountData = accountList[account.accountId]
-                const displayName = accountData
-                  ? parseCustomDisplayName(accountData)
-                  : account.displayName
+            <div className="max-w-lg space-y-3 w-full">
+              <p className="text-center text-muted-foreground text-xs">
+                BR & Creative reset {thursdayReset} · STW resets {tuesdayReset}
+              </p>
+              <div className="gap-3 grid grid-cols-2 w-full">
+                {checkedAccounts.map((account) => {
+                  const data = results[account.accountId]
+                  const isReloading = reloadingIds.includes(account.accountId)
+                  const accountData = accountList[account.accountId]
+                  const displayName = accountData
+                    ? parseCustomDisplayName(accountData)
+                    : account.displayName
 
-                return (
-                  <Card
-                    key={account.accountId}
-                    className="w-full"
-                  >
-                    <CardHeader className="border-b py-3">
-                      <div className="flex gap-2 items-center justify-between">
-                        <div className="flex gap-2 items-center min-w-0">
-                          <CardTitle className="text-sm truncate">
-                            {displayName}
-                          </CardTitle>
-                          {data.seasonLevel !== null && (
-                            <Badge
-                              variant="secondary"
-                              className="font-normal shrink-0 text-[11px]"
-                            >
-                              Season Level {data.seasonLevel}
-                            </Badge>
-                          )}
-                          {data.hasCrewXpBoost && (
-                            <Badge
-                              variant="secondary"
-                              className="font-normal shrink-0 text-[11px] text-green-500"
-                              title="Fortnite Crew +20% XP Boost active"
-                            >
-                              Crew Boost (+20% XP)
-                            </Badge>
-                          )}
-                        </div>
-                        <Button
-                          type="button"
-                          size="icon"
-                          variant="ghost"
-                          className="shrink-0 size-7"
-                          title="Reload this account"
-                          disabled={isReloading}
-                          onClick={() => handleReloadOne(account.accountId)}
-                        >
-                          <UpdateIcon
-                            className={cn(
-                              'size-3.5',
-                              isReloading && 'animate-spin',
+                  return (
+                    <Card
+                      key={account.accountId}
+                      className="w-full"
+                    >
+                      <CardHeader className="border-b px-3 py-2">
+                        <div className="flex gap-1.5 items-center justify-between">
+                          <div className="flex flex-wrap gap-1.5 items-center min-w-0">
+                            <CardTitle className="text-sm truncate">
+                              {displayName}
+                            </CardTitle>
+                            {data.seasonLevel !== null && (
+                              <Badge
+                                variant="secondary"
+                                className="font-normal px-1.5 py-0 shrink-0 text-[11px]"
+                                title={`Season Level ${data.seasonLevel}`}
+                              >
+                                Lvl {data.seasonLevel}
+                              </Badge>
                             )}
-                          />
-                        </Button>
-                      </div>
-                    </CardHeader>
-                    <CardContent className="pt-4 space-y-4">
-                      {!data.available ? (
-                        <p className="text-red-400 text-xs">
-                          {data.errorMessage ?? 'Could not fetch XP data'}
-                        </p>
-                      ) : (
-                        <>
-                          <XpBarRow
-                            label="Battle Royale"
-                            xp={data.brXp}
-                            limit={XP_LIMITS.br}
-                            resetText={thursdayReset}
-                          />
-                          <XpBarRow
-                            label="Creative"
-                            xp={data.creativeXp}
-                            limit={XP_LIMITS.creative}
-                            resetText={thursdayReset}
-                          />
-                          <XpBarRow
-                            label="Save the World"
-                            xp={data.stwXp}
-                            limit={XP_LIMITS.stw}
-                            resetText={tuesdayReset}
-                          />
-                        </>
-                      )}
-                    </CardContent>
-                  </Card>
-                )
-              })}
+                            {data.hasCrewXpBoost && (
+                              <Badge
+                                variant="secondary"
+                                className="font-normal px-1.5 py-0 shrink-0 text-[11px] text-green-500"
+                                title="Fortnite Crew +20% XP Boost active"
+                              >
+                                +20% Crew
+                              </Badge>
+                            )}
+                          </div>
+                          <Button
+                            type="button"
+                            size="icon"
+                            variant="ghost"
+                            className="shrink-0 size-7"
+                            title="Reload this account"
+                            disabled={isReloading}
+                            onClick={() => handleReloadOne(account.accountId)}
+                          >
+                            <UpdateIcon
+                              className={cn(
+                                'size-3.5',
+                                isReloading && 'animate-spin',
+                              )}
+                            />
+                          </Button>
+                        </div>
+                      </CardHeader>
+                      <CardContent className="p-3 space-y-2.5">
+                        {!data.available ? (
+                          <p className="text-red-400 text-xs">
+                            {data.errorMessage ?? 'Could not fetch XP data'}
+                          </p>
+                        ) : (
+                          <>
+                            <XpBarRow
+                              label="Battle Royale"
+                              xp={data.brXp}
+                              limit={XP_LIMITS.br}
+                            />
+                            <XpBarRow
+                              label="Creative"
+                              xp={data.creativeXp}
+                              limit={XP_LIMITS.creative}
+                            />
+                            <XpBarRow
+                              label="Save the World"
+                              xp={data.stwXp}
+                              limit={XP_LIMITS.stw}
+                            />
+                          </>
+                        )}
+                      </CardContent>
+                    </Card>
+                  )
+                })}
+              </div>
             </div>
           )}
         </div>
