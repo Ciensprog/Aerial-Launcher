@@ -332,6 +332,19 @@ function AccountManagementSection() {
         <div className="item">
           <Label
             className="title"
+            htmlFor="xp-tracker"
+          >
+            {t('account-management.options.xp-tracker')}
+          </Label>
+          <Switch
+            id="xp-tracker"
+            checked={getMenuOptionVisibility('xpTracker')}
+            onCheckedChange={updateMenuOption('xpTracker')}
+          />
+        </div>
+        <div className="item">
+          <Label
+            className="title"
             htmlFor="friends-management"
           >
             {t('account-management.options.friends-management')}

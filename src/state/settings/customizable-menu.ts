@@ -52,6 +52,7 @@ export const customizableMenuSettingsRelations: Record<
   ],
   accountManagement: [
     'vbucksInformation',
+    'xpTracker',
     'friendsManagement',
     'redeemCodes',
     'devicesAuth',

@@ -27,6 +27,7 @@
     "title": "Administrar Cuenta",
     "options": {
       "vbucks-information": "Información de V-Bucks",
+      "xp-tracker": "XP Tracker",
       "redeem-codes": "Reclamar Códigos",
       "devices-auth": "Autenticación de Dispositivos",
       "epic-settings": "Configuración de Epic Games"

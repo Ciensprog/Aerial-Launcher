@@ -423,6 +423,21 @@ export function SidebarMenu({
                     </Link>
                   </li>
                 )}
+                {getMenuOptionVisibility('xpTracker') && (
+                  <li className="item">
+                    <Link
+                      to="/account-management/xp-tracker"
+                      className={currentClassNameHover}
+                      activeProps={{
+                        className: cn(activeClassName),
+                      }}
+                      onClick={goToPage}
+                      onAuxClick={whatIsThis()}
+                    >
+                      {t('account-management.options.xp-tracker')}
+                    </Link>
+                  </li>
+                )}
                 {getMenuOptionVisibility('friendsManagement') && (
                   <li className="item">
                     <Link

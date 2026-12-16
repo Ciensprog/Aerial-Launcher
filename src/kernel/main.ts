@@ -58,6 +58,7 @@ import { DevicesAuthManager } from './core/devices-auth'
 import { EULATracking } from './core/eula-tracking'
 import { FriendsManagement } from './core/friends'
 import { DeviceAuthCheck } from './core/device-auth-check'
+import { XpTracker } from './core/xp-tracker'
 import { VBucksGrind } from './core/vbucks-grind'
 import { KeyboardBindings } from './core/keyboard-bindings'
 import { ExplorerProfiles, type BrowserId } from './core/explorer-profiles'
@@ -134,6 +135,14 @@ ipcMain.handle(
     )
   },
 )
+
+ipcMain.handle('xp-tracker:check', async (_, accountIds: Array<string>) => {
+  if (!Array.isArray(accountIds)) {
+    return []
+  }
+
+  return XpTracker.check(accountIds.filter((item) => typeof item === 'string'))
+})
 
 ipcMain.handle('accounts:check-device-auth', async () => {
   return DeviceAuthCheck.checkAll()

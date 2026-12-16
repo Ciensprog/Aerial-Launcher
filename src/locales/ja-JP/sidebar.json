@@ -25,6 +25,7 @@
     "title": "アカウント管理",
     "options": {
       "vbucks-information": "V-Bucks情報",
+      "xp-tracker": "XP Tracker",
       "redeem-codes": "コードの引き換え",
       "devices-auth": "デバイス認証",
       "epic-settings": "Epic Games設定"
